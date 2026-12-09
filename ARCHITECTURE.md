@@ -119,8 +119,8 @@ Credit is recorded per [`INCENTIVES.md`](./INCENTIVES.md) (Credit-Only transitio
 
 | # | Finding | Author / PR | Target | Required change |
 | --- | --- | --- | --- | --- |
-| 1 | Merkle second-preimage / internal-node forgery | `@lihaoxi`, #46 | `main` (`merkle.rs`) | New `spec-lock-approved` Merkle spec: `0x00` leaf / `0x01` node domain separation **plus** proof length = depth derived from a committed leaf count (keeps single-leaf trees valid; also blocks CVE-2012-2459 duplicate-leaf ambiguity). |
-| 2 | Consensus bounds only checked in debug builds | `@lihaoxi`, #46 | `main` (`mersenne31.rs`, 7 `debug_assert!` sites) | Checked bounds in release builds for every consensus invariant. |
+| 1 | Merkle second-preimage / internal-node forgery | `@lihaoxi`, #46 | `main` (`merkle.rs`) | `0x00` leaf / `0x01` node domain separation, **plus** proof length = depth derived from a committed leaf count (single-leaf trees stay valid), **plus** sentinel padding (`0x02`) instead of last-leaf duplication, which blocks CVE-2012-2459. **Status:** Rust verifier and builder in #53. Lean spec and vectors pending in #56. |
+| 2 | Consensus bounds only checked in debug builds | `@lihaoxi`, #46 | `main` (`mersenne31.rs`, 7 `debug_assert!` sites) | Checked bounds in release builds for every consensus invariant. **Status:** fixed in #53, and G3 now also runs `--release` tests. Full-`u64` reduction proof pending in #54. |
 | 3 | First-block midstate shortcut; non-canonical `n_bits` | `@moxingddyp`, #43 | Draft #39 | Nonce-first header (§3); enforce `compress(expand(n_bits)) == n_bits`. |
 | 4 | `u128` overflow in DAA → monotonicity inversion | `@moxingddyp`, #41 | Draft #38 | Full 256-bit target arithmetic with checked signed drift. |
 | 5 | HTLC fee-siphoning, supply-minting, sighash, timelock breaks | `@khanglvm`, #50 | Draft #48 | Single spend template for Testnet v0; richer templates only after formal specification. |
@@ -136,12 +136,13 @@ Design inputs (not yet ratified): Draft RFCs #38/#39 (`@Seraphimchyk`), #35 (`@k
 | Claim | Status |
 | --- | --- |
 | 21 M cap and halving schedule (Bitcoin constants) | `[proved]` in `lean/monetary-invariants` (see §4.2 on rescaling) |
-| Mersenne31 field arithmetic | `[proved]` in `lean/mersenne31` |
+| Mersenne31 field arithmetic | `[proved]` in `lean/mersenne31` for inputs `< 2^62`. The Rust 3-fold reduction for all `u64` is `[tested]` only; proof pending in #54 |
+| Domain-separated, depth-checked Merkle (`0x00`/`0x01`/`0x02` tags, sentinel padding) | `[tested]` in Rust (#53, all indices for `n ≤ 17`, mutation and odd-tree regressions). Lean spec and vectors pending in #56 |
 | PoW verification ≈ 4.7 µs, ≈ 200 B state | `[measured: Draft PR #39 crates/pow-bench]` — not yet merged or independently reproduced |
 | Orbit/LEO orphan rate, DAA partition recovery, rental-attack cost | `[estimate]` — harnesses required (A1–A3) |
 | Throughput ≈ 2.1 tx/s | `[estimate]` — arithmetic in §4.3 |
 
-CI note: G2 currently builds a hard-coded package list (`CoreLemmas`, `monetary-invariants`, `mersenne31`, plus `open-challenges`). Auto-discovery of all `lean/` packages is a planned follow-up.
+CI note: G2 auto-discovers every `lean/<pkg>/` Lake package and **fails closed**. Every package must run `lake exe axioms` unless it is explicitly allowlisted as statement-only (today only `lean/open-challenges`). G3 runs the Rust tests in both debug and `--release` (#53).
 
 ### Minimum proofs
 
@@ -152,3 +153,13 @@ CI note: G2 currently builds a hard-coded package list (`CoreLemmas`, `monetary-
 | Domain-separated, depth-checked Merkle binding | Canonical sighash: distinct transactions or networks never share a sighash |
 | Header and transaction encoding round-trip + canonicity | Chain-level supply soundness across reorgs |
 | Rust ↔ Lean differential vectors for each of the above (as today for Merkle and Mersenne31) | Same, plus fuzzing of all consensus decoders in release mode |
+
+### Consensus admission rule
+
+No primitive, encoding, or verifier may be called from consensus code until **all** of the following hold:
+
+1. A `*Spec.lean` statement is merged and spec-locked (G1).
+2. Its proofs pass G2 with standard axioms only.
+3. Rust ↔ Lean differential vectors for it are checked in CI.
+
+Until then it stays a Rust-only prototype and must say so in its docs. Example: `verify_domain_merkle_proof` remains Rust-only until #56 lands. Decoders must also reject non-canonical encodings (e.g. `mersenne31::from_canonical`, tracked in #57).
