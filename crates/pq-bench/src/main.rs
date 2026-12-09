@@ -105,7 +105,7 @@ fn bench_xmss(height: usize, sign_iters: usize, verify_iters: usize) -> BenchRow
     let verify_ms = (t_ver.elapsed().as_secs_f64() * 1_000.0) / verify_iters as f64;
 
     BenchRow {
-        scheme: "XMSS-SHA2_10_256 (h=10, 1024 leaves)",
+        scheme: "XMSS-style (h=10, 1024 leaves; RFC 8391-inspired, non-KAT)",
         stateful: true,
         pk_bytes: pk.len(),
         sig_bytes: sig.len(),
@@ -146,7 +146,7 @@ fn bench_slh_style(sign_iters: usize, verify_iters: usize) -> BenchRow {
     let verify_ms = (t_ver.elapsed().as_secs_f64() * 1_000.0) / verify_iters as f64;
 
     BenchRow {
-        scheme: "SLH-DSA-Style (FORS k=14,a=6 + HT h=12,d=2)",
+        scheme: "Toy-Hypertree (FORS k=14,a=6 + HT h=12,d=2; NOT FIPS 205)",
         stateful: false,
         pk_bytes: pk.len(),
         sig_bytes: sig.len(),
@@ -162,8 +162,8 @@ fn bench_slh_style(sign_iters: usize, verify_iters: usize) -> BenchRow {
 
 fn main() {
     let rows = vec![
-        bench_wots("WOTS+-SHA256 (n=32, w=16)", 16, 40, 80),
-        bench_wots("WOTS+-SHA256 (n=32, w=256)", 256, 10, 20),
+        bench_wots("WOTS+-style (n=32, w=16; RFC 8391-inspired, non-KAT)", 16, 40, 80),
+        bench_wots("WOTS+-style (n=32, w=256; RFC 8391-inspired, non-KAT)", 256, 10, 20),
         bench_xmss(10, 40, 80),
         bench_slh_style(5, 40),
     ];

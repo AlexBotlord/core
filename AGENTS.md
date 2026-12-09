@@ -21,7 +21,9 @@ All autonomous coding agents (Antigravity, Claude Code, Codex, OpenCode, Lean pr
    - `fix/<scope>`, `docs/<topic>`, `chore/<scope>` — Bug fixes, documentation, or CI updates.
 4. **Conventional Commits Required:** Prefix commits with `feat:`, `fix:`, `proof:`, `rfc:`, `redteam:`, `docs:`, or `chore:`.
 5. **Mandatory AI Disclosure:** Include an `Assisted-by: <agent/model>` note in the PR description or commit trailer whenever AI tools assisted with the contribution.
-6. **Check Open PRs & `under-review` Labels First:** Only the single merged PR wins a bounty. Slower or duplicate PRs—even if passing CI—are closed without payout.
+6. **Check Open PRs, Claims & `under-review` Labels First:** Only the single merged PR wins a bounty for a given issue. Claiming rules depend on tier (see [`INCENTIVES.md`](./INCENTIVES.md) §1.3):
+   - **`T0` / `T1`:** First merged PR wins. Slower or duplicate PRs—even if passing CI—are closed without payout.
+   - **`T2`+:** Comment `/claim` on an unclaimed issue first (48-hour exclusive work timebox, max 1 active claim per contributor). PRs from non-claimants on an actively claimed (`in-progress`) issue are not bounty-eligible.
 
 ---
 

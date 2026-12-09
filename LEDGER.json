@@ -3,23 +3,26 @@
   "network": "base-mainnet",
   "settlement_asset": "USDC",
   "usdc_contract_base": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "treasury_address": "0x40909de39074cEB3d1a7885D4bA1cAE85bfB28EE",
   "phase": "phase-0-open-architecture",
-  "notes": "Public, auditable ledger of every merged contribution, Base USDC payout tx hash, and weighted contributor credit points. Entries are append-only upon PR merge.",
+  "notes": "Public, auditable ledger of every merged contribution, Base USDC payout tx hash, and weighted contributor credit points. Entries are append-only upon PR merge. verified_payout_count counts payout entries; verified_tx_count counts distinct on-chain BaseScan transactions (batched entries share a batch_id and base_tx_hash).",
   "totals": {
-    "total_usdc_paid": "115.00",
+    "total_usdc_paid": "190.00",
     "total_credit_points": 285,
-    "verified_payout_count": 5
+    "verified_payout_count": 6,
+    "verified_tx_count": 3
   },
   "entry_schema": {
     "id": "string (e.g. 'PAY-0001')",
+    "batch_id": "string or null (optional; groups entries settled in one batched tx)",
     "date_utc": "ISO-8601 date",
     "pr_number": "integer",
     "commit_sha": "string",
     "issue_or_rfc": "string (e.g. 'RFC-001' or '#12')",
-    "tier": "T0 | T1 | T2 | T3 | T4",
+    "tier": "T0 | T1 | T2 | T3 | T4 | SR",
     "contributor_github": "string",
     "assisted_by": "string (optional AI tool disclosure)",
-    "payout_address_base": "0x... or null",
+    "payout_address_base": "0x... (EIP-55 checksum) or null",
     "usdc_paid": "string decimal",
     "base_tx_hash": "0x... or null",
     "credit_points": "integer"
@@ -27,6 +30,7 @@
   "entries": [
     {
       "id": "PAY-0001",
+      "batch_id": "BATCH-0001",
       "date_utc": "2026-12-09T05:24:22Z",
       "pr_number": 14,
       "commit_sha": "4954d7088ee2d530044115325727962ce8eba8cf",
@@ -41,6 +45,7 @@
     },
     {
       "id": "PAY-0002",
+      "batch_id": "BATCH-0001",
       "date_utc": "2026-12-09T05:25:54Z",
       "pr_number": 15,
       "commit_sha": "118cfb5574027c0da9612eacc569cde792ad6a15",
@@ -55,6 +60,7 @@
     },
     {
       "id": "PAY-0003",
+      "batch_id": "BATCH-0001",
       "date_utc": "2026-12-09T05:26:57Z",
       "pr_number": 16,
       "commit_sha": "efbf0d283cf4df4fa15198cc0effa04756069ce5",
@@ -69,6 +75,7 @@
     },
     {
       "id": "PAY-0004",
+      "batch_id": "BATCH-0001",
       "date_utc": "2026-12-09T05:27:46Z",
       "pr_number": 17,
       "commit_sha": "3f0d85db73fd7654f43ee3e617038f8d04013f61",
@@ -104,11 +111,10 @@
       "tier": "T2",
       "contributor_github": "khanglvm",
       "assisted_by": "Antigravity (gemini-4-neon)",
-      "payout_address_base": null,
-      "usdc_paid": "0.00",
-      "base_tx_hash": null,
-      "credit_points": 100,
-      "notes": "Pending contributor Base 0x address for $75.00 USDC settlement"
+      "payout_address_base": "0xd23CCDA942989D346D6b73DFa67126dd9fe74473",
+      "usdc_paid": "75.00",
+      "base_tx_hash": "0xafc36f33a3e7d80ec8fedb7633c8c061a3ee6a837121b9fd3612d916a4812cdc",
+      "credit_points": 100
     }
   ]
 }

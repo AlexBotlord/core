@@ -1,10 +1,10 @@
 //! Clean-room implementations of four conservative, hash-only post-quantum signature schemes
 //! to provide reproducible empirical measurements for RFC-003:
 //!
-//! 1. `WOTS+-SHA256 (w=16)`         : RFC 8391 one-time hash-based signature (len=67, sig=2,144 B)
-//! 2. `WOTS+-SHA256 (w=256)`        : Compact Winternitz tradeoff (len=34, sig=1,088 B)
-//! 3. `XMSS-SHA2_10_256 (h=10)`     : Stateful Merkle-tree signature over 1,024 WOTS+ leaves (sig=2,500 B)
-//! 4. `SLH-DSA-Style (FORS+HT d=2)` : Stateless FIPS 205-style FORS forest (k=14, a=6) + 2-layer WOTS+ hypertree (h=12)
+//! 1. `WOTS+-style (w=16)`          : RFC 8391-inspired one-time hash-based signature (len=67, sig=2,144 B; non-KAT)
+//! 2. `WOTS+-style (w=256)`         : Compact Winternitz tradeoff (len=34, sig=1,088 B; non-KAT)
+//! 3. `XMSS-style (h=10)`           : RFC 8391-inspired stateful Merkle-tree signature over 1,024 WOTS+ leaves (sig=2,500 B; non-KAT)
+//! 4. `Toy-Hypertree (FORS+HT d=2)` : Non-standard reduced-height FORS (k=14, a=6) + 2-layer WOTS+ hypertree (h=12) — NOT NIST FIPS 205 SLH-DSA-128s (h=63, d=7, a=12)
 
 use crate::sha256::{sha256, sha256_domain};
 
@@ -66,7 +66,7 @@ pub fn ct_eq32(a: &[u8; N], b: &[u8; N]) -> bool {
     diff == 0
 }
 
-/// RFC 8391 tweakable keyed hash `F(pk_seed, adrs, x)` with bitmask XOR.
+/// RFC 8391-inspired tweakable keyed hash `F(pk_seed, adrs, x)` with bitmask XOR (non-KAT: 1-byte tags, 28-byte ADRS).
 fn tweakable_f(pk_seed: &[u8; N], adrs: &Adrs, x: &[u8; N]) -> [u8; N] {
     let ab = adrs.to_bytes();
     let key = sha256_domain(TAG_F_KEY, &[pk_seed, &ab]);
@@ -257,7 +257,7 @@ impl WotsKeypair {
 }
 
 // ============================================================================
-// Scheme 3: XMSS-SHA2_10_256 (h=10, 1,024 WOTS+ w=16 leaves)
+// Scheme 3: XMSS-style (h=10, 1,024 WOTS+ w=16 leaves; RFC 8391-inspired, non-KAT)
 // ============================================================================
 
 fn merkle_hash(pk_seed: &[u8; N], layer: u32, tree: u64, height: u32, index: u32, left: &[u8; N], right: &[u8; N]) -> [u8; N] {
@@ -406,7 +406,7 @@ impl XmssKeypair {
 }
 
 // ============================================================================
-// Scheme 4: SLH-DSA-Style Stateless Hash-Based Signature (FORS + 2-Layer Hypertree)
+// Scheme 4: Non-Standard Reduced-Height Toy Hypertree (FORS k=14,a=6 + 2-Layer Hypertree h=12,d=2; NOT NIST FIPS 205 SLH-DSA-128s)
 // Parameters: h=12 (d=2 layers of height h'=6, 64 leaves/subtree), FORS k=14, a=6 (64 leaves/tree)
 // ============================================================================
 
