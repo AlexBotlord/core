@@ -1,0 +1,9 @@
+[package]
+name = "pq-bench"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Clean-room, zero-dependency Rust benchmark harness for hash-based post-quantum signature schemes (RFC-003)"
+
+[dependencies]

@@ -20,6 +20,11 @@ Do NOT modify the theorem signature; replace `sorry` with a complete proof using
 theorem difficulty_clamp_bounds (actual : Nat) :
     targetTimespan / 4 ≤ clampTimespan actual ∧
     clampTimespan actual ≤ targetTimespan * 4 := by
-  sorry
+  unfold clampTimespan targetTimespan
+  split
+  · omega
+  split
+  · omega
+  · omega
 
 end OpenChallenges
