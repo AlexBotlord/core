@@ -28,7 +28,7 @@ Every pull request runs 5 automated CI gates ([`.github/workflows/ci-gates.yml`]
 | [`crates/pq-bench`](./crates/pq-bench/README.md) | Zero-dependency clean-room FIPS 180-4 SHA-256 (NIST CAVP KATs) + RFC 8391 WOTS+ (`w=16`, `w=256`), XMSS (`h=10`), and a reduced-height non-standard toy hypertree (not NIST FIPS 205 `SLH-DSA-128s`) | `cargo run --release -p pq-bench` outputs reproducible latency, size & `PeakAlloc` heap metrics |
 | [`lean/open-challenges`](./lean/open-challenges/README.md) | **Wave 1 Complete (4/4 solved):** `difficulty_clamp_bounds`, `cumulative_block_supply_mono`, `valid_batch_conservation_append`, `extract_proof_length_eq_path` | Verified under `leanprover/lean4:v4.14.0` |
 
-> **Verified Public Payout Ledger ([`LEDGER.json`](./LEDGER.json)):** **\$115.00 Base USDC** settled on-chain across 2 verified BaseScan transactions (`285 credit_points` recorded across 3 independent external contributors; `\$75.00` pending address confirmation for PR #19).
+> **Verified Public Payout Ledger ([`LEDGER.json`](./LEDGER.json)):** **$190.00 Base USDC** settled on-chain across 3 verified BaseScan transactions (**6/6 Wave 1 bounties paid**, `285 credit_points` recorded across 3 independent external contributors).
 
 ---
 
@@ -39,7 +39,7 @@ Have unused weekly or monthly quota on **Claude Code, Codex, Gemini, OpenCode, L
 - **Zero Upfront Deposit or KYC** — fork, pick an open issue, pass CI, open a PR.
 - **1-Click Environment** — click **Open in GitHub Codespaces** above (Rust, `cargo-deny`, `gh`, and Lean 4 `v4.14.0` pre-installed via [`.devcontainer/`](./.devcontainer/devcontainer.json)).
 - **Fair Contribution Rules** ([`INCENTIVES.md`](./INCENTIVES.md)):
-  - **`T0` / `T1` (Micro-Tasks):** First merged PR wins (`\$0–\$3` Base USDC + `LEDGER.json` credit, or **2× Credit-Only**).
+  - **`T0` / `T1` (Micro-Tasks):** First merged PR wins (`$0–$3` Base USDC + `LEDGER.json` credit, or **2× Credit-Only**).
   - **`T2`+ (Substantial Proofs / Benchmarks / RFCs):** **48-hour claim timebox** so senior engineers and agents aren't racing blindly against duplicate bots.
   - **Public Ledger:** [`LEDGER.json`](./LEDGER.json) records verifiable open-source contribution history, BaseScan USDC payout tx hashes, and recognition credit points (with no guaranteed token conversion prior to `RFC-004`).
 
