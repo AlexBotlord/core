@@ -1,20 +1,20 @@
 # `adversary-sim` — Executable Adversary Harnesses (`A1`, `A2`, `A3`)
 
-Clean-room, zero-dependency Rust simulation crate (`#![forbid(unsafe_code)]`) producing reproducible quantitative evidence for [`ARCHITECTURE.md`](../../ARCHITECTURE.md) §2 and §5:
+Clean-room, zero-dependency Rust simulation crate (`#![forbid(unsafe_code)]`) providing reproducible quantitative models for [`ARCHITECTURE.md`](../../ARCHITECTURE.md) §2 and §5:
 
-- **`A1` (`src/a1_rental.rs`):** Rented cloud GPU/FPGA vs. dedicated Keccak ASIC 51% attack cost model across 1 MW, 10 MW, and 100 MW network scales (6-block, 1h, and 24h windows).
-- **`A2` (`src/a2_partition.rs`):** Sudden 40%, 50%, and 60% hashrate partition recovery comparing 256-bit integer `ASERT` (`T = 120 s`, `H = 172,800 s`) against Bitcoin-style 2,016-block fixed-epoch retargeting.
-- **`A3` (`src/a3_starlink.rs`):** Analytical (`1 - e^(-d/T)`) and deterministic Monte-Carlo (50,000 trials) orphan-rate simulation for `2 MiB` post-quantum blocks over terrestrial fiber, Starlink LEO, and constrained/orbital links (raw vs. compact-block relay across `T ∈ {60s, 120s, 180s, 300s}`).
+- **`A1` (`src/a1_rental.rs`):** Hashrate-matched 51% attack cost model separating **Cold-Start** (honest = GPU) and **Mature** (honest = dedicated ASIC) regimes, with spot-market liquidity caps (`INFEASIBLE` when exceeded) and an **algorithm-sharing** borrowed-hashrate scenario.
+- **`A2` (`src/a2_partition.rs`):** Single-side liveness under 40%–60% hashrate drops (256-bit `ASERT-2d` vs. 2,016-block epoch best/average/worst phase) **plus** a two-sided partition-and-rejoin simulation reporting cumulative chainwork and minority-fork reorg depth.
+- **`A3` (`src/a3_starlink.rs`):** Analytical **differential orphan-rate** model for an uplink-constrained Starlink LEO (`15 Mbps` up / `50 Mbps` down) or orbital (`5 Mbps` up / `10 Mbps` down) miner publishing `2 MiB` PQ blocks against a fiber majority, including a **mempool overlap sensitivity sweep (`90%–99.5%`)**.
 
-> **Note (`ARCHITECTURE.md` §8):** This is a non-consensus analysis and simulation crate. Its internal `asert_next_target_u256` is a simulation prototype and is NOT admitted to L1 consensus until a spec-locked Lean 4 formalization + differential vectors land.
+> **Status (`ARCHITECTURE.md` §8):** Non-consensus analysis/simulation crate; hardware and link inputs are tagged `[estimate]` pending sourced telemetry. Its internal `asert_next_target_u256` mirrors RFC-001 (#38) and is NOT admitted to L1 consensus until a spec-locked Lean 4 formalization + differential vectors land.
 
 ## Running
 
 ```bash
-# Run unit tests in debug and release modes
+# Run invariant unit tests in debug and release modes
 cargo test -p adversary-sim --locked
 cargo test -p adversary-sim --locked --release
 
-# Generate the full Markdown evidence tables
-cargo run --release -p adversary-sim
+# Generate all A1/A2/A3 Markdown tables
+cargo run --release --locked -p adversary-sim
 ```

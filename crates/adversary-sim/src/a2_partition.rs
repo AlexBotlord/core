@@ -1,11 +1,15 @@
-//! Adversary A2: Geopolitical / Grid Partition (40%, 50%, 60% Hashrate Drop) DAA Simulator.
+//! Adversary A2: Single-Side Hashrate-Drop Liveness & Two-Sided Partition-Rejoin Simulator.
 //!
-//! Compares **integer fixed-point `ASERT`** (`T = 120 s`, `H = 172,800 s`, zero floating-point
-//! in the DAA) against **Bitcoin-style 2,016-block epoch retargeting** under sudden 40%, 50%,
-//! and 60% hashrate losses and subsequent rejoin.
+//! 1. **Single-Side Liveness:** Compares 256-bit integer fixed-point `ASERT-2d` (`T = 120 s`,
+//!    `H = 172,800 s`, zero floating-point in DAA) against 2,016-block fixed-epoch retargeting
+//!    across **best / average (half-epoch) / worst** epoch phases. Reports both tail recovery
+//!    time and 7-day block liveness honestly.
+//! 2. **Two-Sided Partition & Rejoin (`ARCHITECTURE.md` A2):** Simulates a 60%/40% (and 55%/45%)
+//!    network split lasting 24h and 72h where both sides mine independently under ASERT-2d, then
+//!    rejoin—reporting cumulative chainwork on both forks and exact minority-fork reorg depth.
 //!
-//! Uses a clean 256-bit unsigned integer (`U256`) for target arithmetic so overflow can never
-//! invert monotonicity (fixing PR #41's `u128` overflow pitfall).
+//! **Non-consensus prototype:** References RFC-001 (#38) ASERT math; will be differentially
+//! tested against `crates/core-types` once a spec-locked 256-bit ASERT DAA lands.
 
 /// Target block spacing (`120 s`) per `ARCHITECTURE.md` §3.
 pub const TARGET_SPACING_SECS: i64 = 120;
@@ -16,13 +20,12 @@ pub const ASERT_HALF_LIFE_SECS: i64 = 172_800;
 /// Fixed-point radix (`2^16 = 65,536`) for the ASERT cubic minimax polynomial.
 const RADIX: u128 = 65_536;
 
-/// Minimal big-endian-free 256-bit unsigned integer (`[lo0, lo1, hi0, hi1]` little-endian limbs).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+/// Minimal 256-bit unsigned integer (`[lo0, lo1, hi0, hi1]` little-endian limbs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct U256(pub [u64; 4]);
 
 impl U256 {
     pub const ZERO: Self = Self([0, 0, 0, 0]);
-    pub const ONE: Self = Self([1, 0, 0, 0]);
     pub const MAX: Self = Self([u64::MAX, u64::MAX, u64::MAX, u64::MAX]);
 
     /// Construct `2^exp` for `0 <= exp < 256`.
@@ -32,7 +35,7 @@ impl U256 {
         Self(limbs)
     }
 
-    /// Compare two `U256` values numerically (most-significant limb first).
+    /// Numerical comparison (most-significant limb first).
     pub fn cmp_val(&self, other: &Self) -> core::cmp::Ordering {
         for i in (0..4).rev() {
             match self.0[i].cmp(&other.0[i]) {
@@ -53,7 +56,6 @@ impl U256 {
         }
         let word_shift = (bits / 64) as usize;
         let bit_shift = bits % 64;
-        // Detect overflow in discarded high limbs/bits.
         for i in (4 - word_shift)..4 {
             if self.0[i] != 0 {
                 return Self::MAX;
@@ -95,7 +97,6 @@ impl U256 {
     }
 
     /// Exact multiplication by `u64` then right-shift by `16`, saturating at `U256::MAX`.
-    /// Never overflows intermediate `u256` when the final shifted result fits in 256 bits.
     pub fn mul_u64_shr16_sat(self, rhs: u64) -> Self {
         let mut prod = [0u64; 5];
         let mut carry: u128 = 0;
@@ -105,7 +106,6 @@ impl U256 {
             carry = p >> 64;
         }
         prod[4] = carry as u64;
-        // Right shift 320-bit `prod` by 16 bits.
         if (prod[4] >> 16) != 0 {
             return Self::MAX;
         }
@@ -116,7 +116,7 @@ impl U256 {
         Self(out)
     }
 
-    /// Convert to `f64` for reporting relative difficulty ratios only (never used inside DAA).
+    /// Convert to `f64` for reporting relative difficulty/work ratios only (never used inside DAA).
     pub fn to_f64(self) -> f64 {
         (self.0[0] as f64)
             + (self.0[1] as f64) * 18446744073709551616.0
@@ -126,11 +126,8 @@ impl U256 {
 }
 
 /// Integer fixed-point ASERT cubic approximation of `2^(r / H)` scaled by `2^16`.
-/// For `0 <= frac < RADIX`, returns a value in `[RADIX, 2 * RADIX)`.
 #[inline]
 pub fn asert_poly_q16(frac: u128) -> u64 {
-    // Standard Bitcoin Cash aserti3-2d polynomial coefficients:
-    // 2^16 + (195766423245049*x + 971821376*x^2 + 5127*x^3 + 2^47) >> 48
     let x = frac;
     let term = 195_766_423_245_049u128 * x
         + 971_821_376u128 * x * x
@@ -149,14 +146,12 @@ pub fn asert_next_target_u256(
 ) -> U256 {
     let expected = (height_delta as i128) * (TARGET_SPACING_SECS as i128);
     let drift = (time_delta as i128) - expected;
-    // Signed Euclidean division by ASERT_HALF_LIFE_SECS so `rem in [0, H)`.
     let h = ASERT_HALF_LIFE_SECS as i128;
     let shifts = drift.div_euclid(h);
     let rem = drift.rem_euclid(h) as u128;
     let frac = (rem * RADIX) / (h as u128);
     let poly = asert_poly_q16(frac);
 
-    // Multiply by poly / 2^16 first (via 320-bit intermediate), then apply signed power-of-2 shift.
     let scaled = anchor_target.mul_u64_shr16_sat(poly);
     let shifted = if shifts >= 0 {
         let s = if shifts > 256 { 256u32 } else { shifts as u32 };
@@ -176,109 +171,167 @@ pub fn asert_next_target_u256(
     }
 }
 
-/// Result of simulating a sudden hashrate partition drop.
+/// Result of simulating single-side liveness under an instant `drop_pct` hashrate loss.
 #[derive(Debug, Clone)]
-pub struct PartitionResult {
+pub struct SingleSideLivenessRow {
     pub algorithm: &'static str,
     pub drop_pct: u32,
     pub initial_stall_block_secs: f64,
     pub hours_to_within_10pct_of_target: f64,
-    pub blocks_to_within_10pct_of_target: usize,
     pub blocks_produced_in_7_days: usize,
 }
 
-/// Simulates expected-value deterministic block arrival after an instant `drop_pct` hashrate loss.
-pub fn simulate_asert_partition(drop_pct: u32) -> PartitionResult {
+/// Result of simulating a two-sided network partition and subsequent rejoin under ASERT-2d.
+#[derive(Debug, Clone)]
+pub struct PartitionRejoinRow {
+    pub majority_pct: u32,
+    pub minority_pct: u32,
+    pub partition_hours: u32,
+    pub majority_blocks: usize,
+    pub minority_blocks: usize,
+    /// Relative cumulative chainwork (in anchor-block work units).
+    pub majority_work_units: f64,
+    pub minority_work_units: f64,
+    /// Number of minority-fork blocks orphaned when the partition heals.
+    pub minority_reorg_depth: usize,
+    pub majority_wins_heaviest_work: bool,
+}
+
+/// Simulates one side of a network with `hashrate_frac` of pre-partition power for `duration_secs`.
+/// Returns `(blocks_mined, cumulative_work_in_anchor_units, hours_to_10pct_recovery)`.
+fn simulate_asert_fork(hashrate_frac: f64, duration_secs: f64) -> (usize, f64, Option<f64>) {
     let anchor = U256::pow2(224);
     let min_t = U256::pow2(64);
     let max_t = U256::pow2(252);
-    let remaining_frac = (100 - drop_pct) as f64 / 100.0;
 
     let mut sim_time: f64 = 0.0;
     let mut height: i64 = 0;
     let mut target = anchor;
-    let mut initial_stall = 0.0;
+    let mut cum_work: f64 = 0.0;
     let mut recovered_hours: Option<f64> = None;
-    let mut recovered_blocks: Option<usize> = None;
-    let mut blocks_7d: usize = 0;
-    let seven_days_secs = 7.0 * 86_400.0;
 
-    for step in 1..=20_000usize {
-        // Expected block interval scales inversely with `(target / anchor) * remaining_frac`.
+    for _ in 1..=50_000usize {
         let diff_ratio = anchor.to_f64() / target.to_f64();
-        let expected_dt = (TARGET_SPACING_SECS as f64) * diff_ratio / remaining_frac;
-        if step == 1 {
-            initial_stall = expected_dt;
+        let expected_dt = (TARGET_SPACING_SECS as f64) * diff_ratio / hashrate_frac;
+        if sim_time + expected_dt > duration_secs {
+            break;
         }
         sim_time += expected_dt;
         height += 1;
-        if sim_time <= seven_days_secs {
-            blocks_7d += 1;
-        }
+        cum_work += diff_ratio;
         if recovered_hours.is_none() && expected_dt <= (TARGET_SPACING_SECS as f64) * 1.10 {
             recovered_hours = Some(sim_time / 3_600.0);
-            recovered_blocks = Some(step);
         }
         target = asert_next_target_u256(anchor, height, sim_time.round() as i64, min_t, max_t);
-        if sim_time > seven_days_secs && recovered_hours.is_some() {
-            break;
-        }
     }
 
-    PartitionResult {
+    (height as usize, cum_work, recovered_hours)
+}
+
+/// Single-side liveness under `drop_pct` hashrate loss with ASERT-2d.
+pub fn simulate_asert_liveness(drop_pct: u32) -> SingleSideLivenessRow {
+    let remaining_frac = (100 - drop_pct) as f64 / 100.0;
+    let initial_stall = (TARGET_SPACING_SECS as f64) / remaining_frac;
+    let (blocks_7d, _, rec_7d) = simulate_asert_fork(remaining_frac, 7.0 * 86_400.0);
+    let rec_hours = match rec_7d {
+        Some(h) => h,
+        None => simulate_asert_fork(remaining_frac, 30.0 * 86_400.0)
+            .2
+            .unwrap_or(f64::INFINITY),
+    };
+
+    SingleSideLivenessRow {
         algorithm: "ASERT-2d (256-bit, T=120s, H=48h)",
         drop_pct,
         initial_stall_block_secs: initial_stall,
-        hours_to_within_10pct_of_target: recovered_hours.unwrap_or(f64::INFINITY),
-        blocks_to_within_10pct_of_target: recovered_blocks.unwrap_or(0),
+        hours_to_within_10pct_of_target: rec_hours,
         blocks_produced_in_7_days: blocks_7d,
     }
 }
 
-/// Baseline comparison: Bitcoin-style fixed-epoch retargeting over `epoch_blocks` blocks.
-pub fn simulate_epoch_partition(
-    algorithm: &'static str,
-    epoch_blocks: usize,
+/// Fixed 2,016-block epoch baseline parameterized by `blocks_remaining_in_epoch` (best / avg / worst).
+pub fn simulate_epoch_2016_liveness(
+    label: &'static str,
+    blocks_remaining_in_epoch: usize,
     drop_pct: u32,
-) -> PartitionResult {
+) -> SingleSideLivenessRow {
     let remaining_frac = (100 - drop_pct) as f64 / 100.0;
     let stalled_dt = (TARGET_SPACING_SECS as f64) / remaining_frac;
-    let epoch_secs = (epoch_blocks as f64) * stalled_dt;
+    let stall_secs = (blocks_remaining_in_epoch as f64) * stalled_dt;
     let seven_days_secs = 7.0 * 86_400.0;
 
-    let blocks_7d = if seven_days_secs <= epoch_secs {
+    let blocks_7d = if seven_days_secs <= stall_secs {
         (seven_days_secs / stalled_dt).floor() as usize
     } else {
-        epoch_blocks + ((seven_days_secs - epoch_secs) / (TARGET_SPACING_SECS as f64)).floor() as usize
+        blocks_remaining_in_epoch
+            + ((seven_days_secs - stall_secs) / (TARGET_SPACING_SECS as f64)).floor() as usize
     };
 
-    PartitionResult {
-        algorithm,
+    SingleSideLivenessRow {
+        algorithm: label,
         drop_pct,
         initial_stall_block_secs: stalled_dt,
-        hours_to_within_10pct_of_target: epoch_secs / 3_600.0,
-        blocks_to_within_10pct_of_target: epoch_blocks,
+        hours_to_within_10pct_of_target: stall_secs / 3_600.0,
         blocks_produced_in_7_days: blocks_7d,
     }
 }
 
-/// Runs the full A2 partition comparison for 40%, 50%, and 60% drops.
-pub fn run_a2_matrix() -> Vec<PartitionResult> {
+/// Two-sided partition & rejoin simulation under ASERT-2d (ARCHITECTURE.md A2).
+pub fn simulate_two_sided_partition_rejoin(
+    majority_pct: u32,
+    partition_hours: u32,
+) -> PartitionRejoinRow {
+    let minority_pct = 100 - majority_pct;
+    let duration_secs = (partition_hours as f64) * 3_600.0;
+    let (maj_blocks, maj_work, _) = simulate_asert_fork(majority_pct as f64 / 100.0, duration_secs);
+    let (min_blocks, min_work, _) = simulate_asert_fork(minority_pct as f64 / 100.0, duration_secs);
+    let majority_wins = maj_work > min_work;
+
+    PartitionRejoinRow {
+        majority_pct,
+        minority_pct,
+        partition_hours,
+        majority_blocks: maj_blocks,
+        minority_blocks: min_blocks,
+        majority_work_units: maj_work,
+        minority_work_units: min_work,
+        minority_reorg_depth: if majority_wins { min_blocks } else { maj_blocks },
+        majority_wins_heaviest_work: majority_wins,
+    }
+}
+
+/// Full single-side liveness matrix (40%, 50%, 60% drops; ASERT vs best/avg/worst 2,016-epoch phase).
+pub fn run_a2_liveness_matrix() -> Vec<SingleSideLivenessRow> {
     let mut out = Vec::new();
     for drop_pct in [40u32, 50, 60] {
-        out.push(simulate_asert_partition(drop_pct));
-        out.push(simulate_epoch_partition(
-            "Fixed 2016-block Epoch (2.8d nom.)",
-            2_016,
+        out.push(simulate_asert_liveness(drop_pct));
+        out.push(simulate_epoch_2016_liveness(
+            "2016-Epoch (Best: 1 blk left)",
+            1,
             drop_pct,
         ));
-        out.push(simulate_epoch_partition(
-            "Bitcoin 14-day Epoch (10,080 blks)",
-            10_080,
+        out.push(simulate_epoch_2016_liveness(
+            "2016-Epoch (Avg: 1008 blks left)",
+            1_008,
+            drop_pct,
+        ));
+        out.push(simulate_epoch_2016_liveness(
+            "2016-Epoch (Worst: 2016 blks left)",
+            2_016,
             drop_pct,
         ));
     }
     out
+}
+
+/// Full two-sided partition & rejoin matrix (60/40 and 55/45 splits for 24h and 72h).
+pub fn run_a2_rejoin_matrix() -> Vec<PartitionRejoinRow> {
+    vec![
+        simulate_two_sided_partition_rejoin(60, 24),
+        simulate_two_sided_partition_rejoin(60, 72),
+        simulate_two_sided_partition_rejoin(55, 24),
+        simulate_two_sided_partition_rejoin(55, 72),
+    ]
 }
 
 #[cfg(test)]
@@ -286,25 +339,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn asert_u256_preserves_monotonicity_and_outperforms_epoch_liveness() {
+    fn asert_u256_algebraic_and_partition_invariants() {
         let anchor = U256::pow2(224);
         let min_t = U256::pow2(64);
         let max_t = U256::pow2(252);
 
-        // Exact schedule identity
+        // Invariant 1: Exact schedule identity.
         assert_eq!(asert_next_target_u256(anchor, 10, 1_200, min_t, max_t), anchor);
 
-        // Fast blocks (q < 0) strictly tighten target even near high U256 values (no PR #41 inversion!)
+        // Invariant 2: Exact +/- 1 half-life doubling and halving symmetry.
+        let doubled = asert_next_target_u256(anchor, 0, ASERT_HALF_LIFE_SECS, min_t, max_t);
+        let halved = asert_next_target_u256(anchor, 0, -ASERT_HALF_LIFE_SECS, min_t, max_t);
+        assert_eq!(doubled, U256::pow2(225));
+        assert_eq!(halved, U256::pow2(223));
+
+        // Invariant 3: Fast blocks (q < 0) strictly tighten target even near U256::pow2(250) (no PR #41 inversion).
         let high_anchor = U256::pow2(250);
         let fast = asert_next_target_u256(high_anchor, 1, 119, min_t, max_t);
         assert!(fast.cmp_val(&high_anchor) == core::cmp::Ordering::Less);
 
-        // 60% partition: ASERT immediately eases difficulty, delivering >65% more 7-day blocks
-        // than a 2,016-block epoch and recovering >4x faster than a 14-day Bitcoin-cadence epoch.
-        let asert_60 = simulate_asert_partition(60);
-        let epoch_2016_60 = simulate_epoch_partition("2016", 2_016, 60);
-        let epoch_14d_60 = simulate_epoch_partition("14d", 10_080, 60);
-        assert!(asert_60.blocks_produced_in_7_days > epoch_2016_60.blocks_produced_in_7_days * 3 / 2);
-        assert!(asert_60.hours_to_within_10pct_of_target * 4.0 < epoch_14d_60.hours_to_within_10pct_of_target);
+        // Invariant 4: Monotonicity in drop_pct (larger drop => strictly fewer 7-day blocks).
+        let a40 = simulate_asert_liveness(40);
+        let a50 = simulate_asert_liveness(50);
+        let a60 = simulate_asert_liveness(60);
+        assert!(a40.blocks_produced_in_7_days > a50.blocks_produced_in_7_days);
+        assert!(a50.blocks_produced_in_7_days > a60.blocks_produced_in_7_days);
+
+        // Invariant 5: In any asymmetric two-sided partition, the majority hashrate fork
+        // strictly accumulates more cumulative chainwork and wins on rejoin.
+        for r in run_a2_rejoin_matrix() {
+            assert!(r.majority_wins_heaviest_work);
+            assert!(r.majority_work_units > r.minority_work_units);
+            assert_eq!(r.minority_reorg_depth, r.minority_blocks);
+        }
     }
 }

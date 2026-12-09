@@ -1,143 +1,157 @@
-//! Adversary A3: Constrained-Link / Starlink LEO / Orbital Compute Orphan-Rate Simulator.
+//! Adversary A3: Differential Orphan-Rate Model for Constrained / Starlink / Orbital Miners.
 //!
-//! Models propagation delay `d` for `B_max = 2 MiB` blocks (~260 `SLH-DSA-128s` transactions)
-//! comparing:
-//! - **Raw block relay** (`2,097,152 B` full witness broadcast)
-//! - **Compact-block relay** (`~10 KB` sketch + 1-RTT miss recovery, assuming 98% mempool overlap)
+//! Models a small miner with hashrate share `alpha` behind a constrained link `L` competing
+//! against a well-connected majority (`1 - alpha`) on terrestrial fiber:
+//! - Separates **uplink** (miner publishing a block) from **downlink** (receiving peers' blocks).
+//! - Uses realistic `1.5 * RTT` (`inv`/`getdata` + block transfer) for raw `2 MiB` relay and
+//!   `1.5 * RTT` (compact sketch + miss fetch) with near-zero `verify_secs` (sig cache hit) for
+//!   compact-block relay.
+//! - Reports the **differential orphan rate** (`orphan_rate(L) - orphan_rate(majority)`) and a
+//!   **mempool overlap sensitivity sweep** (`90%`, `95%`, `98%`, `99.5%`).
 //!
-//! Outputs both the first-order analytical orphan rate `1 - e^(-d / T)` and a deterministic
-//! Monte-Carlo Poisson block-arrival simulation (`50,000` blocks per cell) across
-//! `T in {60s, 120s, 180s, 300s}`.
+//! All link parameters are tagged `[estimate]` inputs pending real network telemetry.
 
-/// Network link profile for propagation modeling.
+/// Network link profile with separate uplink and downlink capacities (`[estimate]`).
 #[derive(Debug, Clone, Copy)]
 pub struct LinkProfile {
     pub name: &'static str,
-    /// One-way network RTT / hop latency in seconds.
+    /// Full network round-trip time (RTT) in seconds (`[estimate]`).
     pub rtt_secs: f64,
-    /// Effective sustained relay bandwidth in Mbps.
-    pub bandwidth_mbps: f64,
-    /// Local verification time for a full 2 MiB PQ block (260 SLH-DSA-128s sigs) in seconds.
-    pub verify_secs: f64,
+    /// Sustained uplink bandwidth in Mbps (bottleneck when publishing a mined block).
+    pub uplink_mbps: f64,
+    /// Sustained downlink bandwidth in Mbps (bottleneck when downloading a peer's block).
+    pub downlink_mbps: f64,
+    /// Full-block signature verification latency without mempool cache (260 SLH-DSA-128s sigs).
+    pub cold_verify_secs: f64,
+    /// Incremental verification latency with compact-block mempool signature cache.
+    pub cached_verify_secs: f64,
 }
 
-/// Output row for an A3 propagation & orphan-rate scenario.
+/// Output row for differential orphan-rate analysis.
 #[derive(Debug, Clone)]
-pub struct OrphanRateRow {
+pub struct DifferentialOrphanRow {
     pub link: &'static str,
     pub relay_mode: &'static str,
+    pub mempool_overlap_pct: f64,
     pub block_time_secs: u64,
-    pub prop_delay_secs: f64,
-    pub analytical_orphan_pct: f64,
-    pub monte_carlo_orphan_pct: f64,
+    pub publish_delay_secs: f64,
+    pub majority_delay_secs: f64,
+    pub miner_orphan_pct: f64,
+    pub majority_orphan_pct: f64,
+    /// Structural disadvantage: `miner_orphan_pct - majority_orphan_pct`.
+    pub differential_orphan_pct: f64,
 }
 
-/// Deterministic xorshift64* PRNG (zero external dependencies).
-struct Rng64(u64);
-
-impl Rng64 {
-    fn next_u64(&mut self) -> u64 {
-        let mut x = self.0;
-        x ^= x >> 12;
-        x ^= x << 25;
-        x ^= x >> 27;
-        self.0 = x;
-        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
-    }
-
-    /// Uniform in `(0, 1)`.
-    fn next_f64(&mut self) -> f64 {
-        let v = (self.next_u64() >> 11) as f64;
-        (v + 0.5) / ((1u64 << 53) as f64)
-    }
-
-    /// Exponential inter-arrival time with mean `mean_secs`.
-    fn next_exp(&mut self, mean_secs: f64) -> f64 {
-        -mean_secs * self.next_f64().ln()
-    }
-}
-
-/// Reference link profiles (terrestrial fiber, Starlink LEO, constrained orbital downlink).
+/// Reference link profiles (`[estimate]`).
 pub fn reference_links() -> [LinkProfile; 3] {
     [
         LinkProfile {
-            name: "Terrestrial Fiber (500 Mbps, 50ms RTT)",
+            name: "Terrestrial Fiber (500/500 Mbps, 50ms RTT) [est]",
             rtt_secs: 0.05,
-            bandwidth_mbps: 500.0,
-            verify_secs: 0.15,
+            uplink_mbps: 500.0,
+            downlink_mbps: 500.0,
+            cold_verify_secs: 0.15,
+            cached_verify_secs: 0.01,
         },
         LinkProfile {
-            name: "Starlink LEO (50 Mbps, 150ms RTT)",
+            name: "Starlink LEO (15 up / 50 down Mbps, 150ms RTT) [est]",
             rtt_secs: 0.15,
-            bandwidth_mbps: 50.0,
-            verify_secs: 0.15,
+            uplink_mbps: 15.0,
+            downlink_mbps: 50.0,
+            cold_verify_secs: 0.15,
+            cached_verify_secs: 0.01,
         },
         LinkProfile {
-            name: "Constrained / Orbital Link (5 Mbps, 600ms RTT)",
+            name: "Constrained / Orbital (5 up / 10 down Mbps, 600ms RTT) [est]",
             rtt_secs: 0.60,
-            bandwidth_mbps: 5.0,
-            verify_secs: 0.15,
+            uplink_mbps: 5.0,
+            downlink_mbps: 10.0,
+            cold_verify_secs: 0.15,
+            cached_verify_secs: 0.01,
         },
     ]
 }
 
-/// Computes effective propagation delay `d` (seconds) for a `2 MiB` block.
+/// Computes block **publishing** propagation delay `d_pub` (seconds) for a `2 MiB` block (~260 txs).
 ///
-/// - Raw relay: `0.5 * RTT + (2 MiB * 8) / bandwidth + verify_secs`
-/// - Compact relay (10 KB sketch + 2% miss = ~52 KB total, 1.5 RTT): `1.5 * RTT + (52 KB * 8) / bandwidth + verify_secs`
-pub fn propagation_delay_secs(link: LinkProfile, compact_relay: bool) -> f64 {
-    let payload_bits = if compact_relay {
-        52.0 * 1_024.0 * 8.0
+/// - Raw relay (`compact = false`): `1.5 * RTT` (`inv`/`getdata` + send) + `(2 MiB * 8) / uplink` + `cold_verify_secs`.
+/// - Compact relay (`compact = true`): `1.5 * RTT` (10 KB sketch + missing-tx roundtrip) +
+///   `((10 KB + miss_frac * 2 MiB) * 8) / uplink` + `cached_verify_secs + miss_frac * cold_verify_secs`.
+pub fn publish_delay_secs(link: LinkProfile, compact_relay: bool, mempool_overlap_pct: f64) -> f64 {
+    let block_bytes = 2.0 * 1_024.0 * 1_024.0;
+    let miss_frac = ((100.0 - mempool_overlap_pct).clamp(0.0, 100.0)) / 100.0;
+
+    let (payload_bytes, verify_secs) = if compact_relay {
+        let sketch_bytes = 10.0 * 1_024.0;
+        let miss_bytes = miss_frac * block_bytes;
+        (
+            sketch_bytes + miss_bytes,
+            link.cached_verify_secs + miss_frac * link.cold_verify_secs,
+        )
     } else {
-        2.0 * 1_024.0 * 1_024.0 * 8.0
+        (block_bytes, link.cold_verify_secs)
     };
-    let wire_secs = payload_bits / (link.bandwidth_mbps * 1_000_000.0);
-    let rtt_hops = if compact_relay { 1.5 } else { 0.5 };
-    rtt_hops * link.rtt_secs + wire_secs + link.verify_secs
+
+    let wire_secs = (payload_bytes * 8.0) / (link.uplink_mbps * 1_000_000.0);
+    1.5 * link.rtt_secs + wire_secs + verify_secs
 }
 
-/// Runs analytical + deterministic Monte-Carlo orphan simulation for `(link, compact_relay, block_time_secs)`.
-pub fn simulate_orphan_rate(
+/// Analytical first-order differential orphan rate for a miner with share `alpha` behind `link`
+/// publishing against a well-connected majority (`1 - alpha`) on `majority_link`.
+///
+/// A block found by the small miner is orphaned if the rest of the network (`rate = (1 - alpha) / T`)
+/// finds a competing block before `d_pub(link)` elapses: `P_orphan(L) = 1 - exp(-(1 - alpha) * d_pub / T)`.
+pub fn evaluate_differential_orphan(
     link: LinkProfile,
+    majority_link: LinkProfile,
+    miner_share_alpha: f64,
     compact_relay: bool,
+    mempool_overlap_pct: f64,
     block_time_secs: u64,
-    trials: usize,
-    seed: u64,
-) -> OrphanRateRow {
-    let d = propagation_delay_secs(link, compact_relay);
+) -> DifferentialOrphanRow {
+    let d_miner = publish_delay_secs(link, compact_relay, mempool_overlap_pct);
+    let d_maj = publish_delay_secs(majority_link, compact_relay, mempool_overlap_pct);
     let t = block_time_secs as f64;
-    let analytical = 1.0 - (-d / t).exp();
 
-    let mut rng = Rng64(seed);
-    let mut orphans = 0usize;
-    for _ in 0..trials {
-        let next_arrival = rng.next_exp(t);
-        if next_arrival < d {
-            orphans += 1;
-        }
-    }
-    let mc = (orphans as f64) / (trials as f64);
+    let miner_orphan = 1.0 - (-(1.0 - miner_share_alpha) * d_miner / t).exp();
+    let maj_orphan = 1.0 - (-(1.0 - miner_share_alpha) * d_maj / t).exp();
 
-    OrphanRateRow {
+    DifferentialOrphanRow {
         link: link.name,
-        relay_mode: if compact_relay { "Compact (~52 KB)" } else { "Raw (2 MiB)" },
+        relay_mode: if compact_relay { "Compact" } else { "Raw (2 MiB)" },
+        mempool_overlap_pct: if compact_relay { mempool_overlap_pct } else { 0.0 },
         block_time_secs,
-        prop_delay_secs: d,
-        analytical_orphan_pct: analytical * 100.0,
-        monte_carlo_orphan_pct: mc * 100.0,
+        publish_delay_secs: d_miner,
+        majority_delay_secs: d_maj,
+        miner_orphan_pct: miner_orphan * 100.0,
+        majority_orphan_pct: maj_orphan * 100.0,
+        differential_orphan_pct: (miner_orphan - maj_orphan) * 100.0,
     }
 }
 
-/// Runs the full A3 matrix across all 3 link profiles, raw vs. compact relay, and `T in {60, 120, 180, 300}`.
-pub fn run_a3_matrix(trials: usize) -> Vec<OrphanRateRow> {
+/// Runs the A3 differential orphan matrix across `T in {60, 120, 180, 300}` (raw vs compact @ 98% overlap).
+pub fn run_a3_matrix() -> Vec<DifferentialOrphanRow> {
+    let links = reference_links();
+    let majority = links[0];
     let mut rows = Vec::new();
-    let mut seed = 0xA3_2026_0001u64;
-    for link in reference_links() {
+    for link in &links[1..] {
         for compact in [false, true] {
             for t in [60u64, 120, 180, 300] {
-                seed = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
-                rows.push(simulate_orphan_rate(link, compact, t, trials, seed));
+                rows.push(evaluate_differential_orphan(*link, majority, 0.01, compact, 98.0, t));
             }
+        }
+    }
+    rows
+}
+
+/// Runs a compact-block mempool overlap sensitivity sweep (`90%`, `95%`, `98%`, `99.5%`) at `T = 120 s`.
+pub fn run_a3_overlap_sweep() -> Vec<DifferentialOrphanRow> {
+    let links = reference_links();
+    let majority = links[0];
+    let mut rows = Vec::new();
+    for link in &links[1..] {
+        for overlap in [90.0, 95.0, 98.0, 99.5] {
+            rows.push(evaluate_differential_orphan(*link, majority, 0.01, true, overlap, 120));
         }
     }
     rows
@@ -148,18 +162,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn compact_relay_keeps_starlink_and_orbital_orphan_rates_low_at_120s() {
+    fn differential_orphan_rate_monotonicity_and_boundary_invariants() {
         let links = reference_links();
-        let starlink_compact = simulate_orphan_rate(links[1], true, 120, 50_000, 42);
-        let orbital_raw = simulate_orphan_rate(links[2], false, 120, 50_000, 43);
-        let orbital_compact = simulate_orphan_rate(links[2], true, 120, 50_000, 44);
+        let fiber = links[0];
+        let starlink = links[1];
+        let orbital = links[2];
 
-        // Starlink compact relay at T=120s stays well under 1% orphan rate.
-        assert!(starlink_compact.analytical_orphan_pct < 1.0);
-        // Monte-Carlo matches analytical within 0.25 percentage points.
-        assert!((starlink_compact.analytical_orphan_pct - starlink_compact.monte_carlo_orphan_pct).abs() < 0.25);
-        // Compact relay dramatically cuts constrained/orbital orphan rate vs raw 2 MiB relay.
-        assert!(orbital_compact.analytical_orphan_pct < orbital_raw.analytical_orphan_pct * 0.4);
-        assert!(orbital_compact.analytical_orphan_pct < 1.5);
+        // Invariant 1: Differential orphan rate is exactly 0.0 when miner link == majority link.
+        let same = evaluate_differential_orphan(fiber, fiber, 0.01, true, 98.0, 120);
+        assert_eq!(same.differential_orphan_pct, 0.0);
+
+        // Invariant 2: Slower uplink / higher RTT strictly increases differential orphan rate.
+        let sl = evaluate_differential_orphan(starlink, fiber, 0.01, true, 98.0, 120);
+        let orb = evaluate_differential_orphan(orbital, fiber, 0.01, true, 98.0, 120);
+        assert!(sl.differential_orphan_pct > 0.0);
+        assert!(orb.differential_orphan_pct > sl.differential_orphan_pct);
+
+        // Invariant 3: Longer block interval T strictly decreases differential orphan rate.
+        let t60 = evaluate_differential_orphan(starlink, fiber, 0.01, true, 98.0, 60);
+        let t120 = evaluate_differential_orphan(starlink, fiber, 0.01, true, 98.0, 120);
+        let t300 = evaluate_differential_orphan(starlink, fiber, 0.01, true, 98.0, 300);
+        assert!(t60.differential_orphan_pct > t120.differential_orphan_pct);
+        assert!(t120.differential_orphan_pct > t300.differential_orphan_pct);
+
+        // Invariant 4: Higher mempool overlap strictly reduces compact-relay publish delay and orphan rate.
+        let ov90 = evaluate_differential_orphan(orbital, fiber, 0.01, true, 90.0, 120);
+        let ov98 = evaluate_differential_orphan(orbital, fiber, 0.01, true, 98.0, 120);
+        let ov995 = evaluate_differential_orphan(orbital, fiber, 0.01, true, 99.5, 120);
+        assert!(ov90.publish_delay_secs > ov98.publish_delay_secs);
+        assert!(ov98.publish_delay_secs > ov995.publish_delay_secs);
+        assert!(ov90.differential_orphan_pct > ov98.differential_orphan_pct);
+        assert!(ov98.differential_orphan_pct > ov995.differential_orphan_pct);
     }
 }
