@@ -33,10 +33,10 @@ Our incentive design is calibrated to stretch our **$5,000 USDC** seed budget ac
 | Tier | Contribution Type | Verification Bar | Base USDC (Standard) | Standard `LEDGER.json` Credit | Credit-Only Option ($0 USDC) |
 | --- | --- | --- | --- | --- | --- |
 | **T0 — Credit-Only** | Small docs, cleanup, extra tests, minor refactors | Automated CI (`G0`–`G3`) | $0 | 5 – 15 pts | 5 – 15 pts |
-| **T1 — Spare-Token Micro-Task** | 1 bounded Lean 4 lemma, 1 property test, small utility | 100% automated CI (`G0`–`G3`) | $0 – $5 | 15 – 40 pts | **30 – 80 pts (2×)** |
-| **T2 — Mainnet Milestone Prototype / Proof** | Multi-lemma Lean cryptographic package, Rust benchmark crate, clean-room protocol module | CI pass + cryptographic/engineering review | $20 – $40 | 50 – 150 pts | **100 – 300 pts (2×)** |
-| **T3 — Ratified Core RFC / Breakthrough** | Winning architecture RFC (`RFC-001`–`RFC-004`) or major benchmark breakthrough | Review sign-off + survives Red-Team critique | $100 – $200 | 250 – 500 pts | **500 – 1,000 pts (2×)** |
-| **T4 — Executable Red-Team Break** | Reproducible soundness flaw, consensus attack, overflow/panic PoC, or Lean counterexample | Deterministic reproduction / Lean counterexample | $50 – $250 | 150 – 400 pts | **300 – 800 pts (2×)** |
+| **T1 — Spare-Token Micro-Task** | 1 bounded Lean 4 lemma, 1 property test, small utility | 100% automated CI (`G0`–`G3`) | $0 – $3 | 15 – 40 pts | **30 – 80 pts (2×)** |
+| **T2 — Mainnet Milestone Prototype / Proof** | Multi-lemma Lean cryptographic package, Rust benchmark crate, clean-room protocol module | CI pass + cryptographic/engineering review | $10 – $20 | 50 – 150 pts | **100 – 300 pts (2×)** |
+| **T3 — Ratified Core RFC / Breakthrough** | Winning architecture RFC (`RFC-001`–`RFC-004`) or major benchmark breakthrough | Review sign-off + survives Red-Team critique | $50 – $100 | 250 – 500 pts | **500 – 1,000 pts (2×)** |
+| **T4 — Executable Red-Team Break** | Reproducible soundness flaw, consensus attack, overflow/panic PoC, or Lean counterexample | Deterministic reproduction / Lean counterexample | $25 – $125 | 150 – 400 pts | **300 – 800 pts (2×)** |
 
 *Specific bounty amounts are locked on each GitHub Issue when opened (existing open issues are always honored at their posted amounts). Roughly $1,000–$1,500 of the $5,000 seed budget is held in reserve for testnet infrastructure and pre-launch security review.*
 
