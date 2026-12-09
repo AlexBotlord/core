@@ -1,0 +1,28 @@
+## Summary of Changes
+
+- **Linked Issue or Open RFC (Required):** Closes / Addresses `#...` or `RFC-00X`
+- **Reward Tier Claimed:** `T1` / `T2` / `T3` / `T4` / `None`
+- **Assisted-by (Required AI Disclosure):** `None` or `<Model / Agent Name>`
+- **Base USDC Payout Address (Optional, or `credit-only`):** `0x...`
+
+<!-- Concise summary of what this PR proposes, proves, benchmarks, or fixes. -->
+
+---
+
+## Anti-Slop & Verification Gate Checklist
+
+- [ ] **Pre-Accepted Scope:** Targets an open GitHub Issue or open RFC under `rfcs/` (not a drive-by PR).
+- [ ] **Human Operator Comprehension:** I have reviewed every line of this diff and can defend the cryptographic/engineering trade-offs in review comments.
+- [ ] **Executable Red-Team Evidence (if Tier T4):** Includes a runnable failing test, fuzz input, benchmark, or Lean 4 counterexample (not prose-only).
+- [ ] **G0 — License Audit:** `cargo deny check licenses` passes against `deny.toml`.
+- [ ] **G1 — Constitution & Spec-Lock:** No unauthorized weakening of `CONSTITUTION.md`, `deny.toml`, or locked `*Spec.lean` statements.
+- [ ] **G2 — Lean 4 Kernel & Axioms:** `lake build && lake exe axioms` passes with zero `sorry` / `sorryAx` and standard axioms only.
+- [ ] **G3 — Rust Tests:** `cargo test --workspace --locked` passes 100%.
+
+---
+
+## Maintainer Review & Ledger Sign-Off
+
+- [ ] **Primary Maintainer Review:** (`@richardmentormatch`)
+- [ ] **Secondary Reviewer Sign-Off:** (Account 2 / Domain Reviewer)
+- [ ] **Ledger & Payout Recorded:** Entry appended to `LEDGER.json` (if bounty/credit eligible)

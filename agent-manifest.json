@@ -1,0 +1,105 @@
+{
+  "schema_version": "2.0.0",
+  "project": {
+    "name": "Bus Prelaunch",
+    "purpose": "Post-quantum, AI-safe, censorship-resistant decentralized Store of Value",
+    "phase": "phase-0-open-architecture",
+    "repository": "https://github.com/richardmentormatch/bus_prelaunch",
+    "constitution": "CONSTITUTION.md",
+    "core_language": "Rust",
+    "formal_verification": "Lean 4"
+  },
+  "supported_protocols": [
+    "MCP",
+    "A2A"
+  ],
+  "incentive_policy": {
+    "policy_file": "INCENTIVES.md",
+    "public_ledger_file": "LEDGER.json",
+    "settlement_network": "base-mainnet",
+    "settlement_asset": "USDC",
+    "require_upfront_deposit_or_bond": false,
+    "require_kyc": false,
+    "require_pre_accepted_issue_or_rfc": true,
+    "require_ai_disclosure": true,
+    "executable_red_team_only": true,
+    "phase_0_seed_budget_usd": 4500,
+    "reward_tiers": [
+      {
+        "tier": "T1",
+        "name": "Starter / Mechanical",
+        "usdc_range": [50, 150],
+        "credit_points_range": [10, 30]
+      },
+      {
+        "tier": "T2",
+        "name": "Formal Spec / Prototype / Benchmark",
+        "usdc_range": [150, 400],
+        "credit_points_range": [40, 100]
+      },
+      {
+        "tier": "T3",
+        "name": "Ratified Design RFC",
+        "usdc_range": [300, 600],
+        "credit_points_range": [100, 250]
+      },
+      {
+        "tier": "T4",
+        "name": "Executable Red-Team Break",
+        "usdc_range": [200, 1000],
+        "credit_points_range": [75, 300]
+      }
+    ]
+  },
+  "license_policy": {
+    "config_file": "deny.toml",
+    "allowed_spdx": [
+      "MIT",
+      "Apache-2.0",
+      "ISC",
+      "BSD-2-Clause",
+      "BSD-3-Clause",
+      "Zlib",
+      "Unicode-3.0"
+    ],
+    "clean_room_mandate": true
+  },
+  "verification_gates": [
+    {
+      "id": "G0",
+      "name": "License Audit",
+      "command": "cargo deny check licenses",
+      "blocking": true
+    },
+    {
+      "id": "G1",
+      "name": "Constitution & Spec-Lock Integrity",
+      "description": "No unauthorized weakening of CONSTITUTION.md, deny.toml, or locked *Spec.lean headers",
+      "blocking": true
+    },
+    {
+      "id": "G2",
+      "name": "Lean 4 Kernel & Standard Axioms",
+      "command": "lake build && lake exe axioms",
+      "allowed_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "forbid_sorry": true,
+      "blocking": true
+    },
+    {
+      "id": "G3",
+      "name": "Rust Workspace Tests",
+      "command": "cargo test --workspace --locked",
+      "blocking": true
+    }
+  ],
+  "open_rfcs": [
+    "rfcs/001-consensus-and-propagation.md",
+    "rfcs/002-proof-of-work.md",
+    "rfcs/003-pq-cryptography-and-privacy.md",
+    "rfcs/004-contributor-incentives-and-launch.md"
+  ]
+}

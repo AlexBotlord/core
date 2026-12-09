@@ -1,0 +1,5 @@
+import MonetaryInvariants
+
+#print axioms MonetaryInvariants.conservation_of_value
+#print axioms MonetaryInvariants.supply_cap_bound
+#print axioms MonetaryInvariants.no_double_spend

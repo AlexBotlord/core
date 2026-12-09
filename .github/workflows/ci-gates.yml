@@ -1,0 +1,121 @@
+name: CI Verification Gates (G0-G3)
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  docs-and-manifests:
+    name: Validate Core Docs, RFCs & Agent Manifests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify non-empty governance, RFC, ledger & discovery files
+        run: |
+          set -euo pipefail
+          required_files=(
+            "README.md"
+            "CONSTITUTION.md"
+            "INCENTIVES.md"
+            "LEDGER.json"
+            "AGENTS.md"
+            "deny.toml"
+            "llms.txt"
+            "agent-manifest.json"
+            ".well-known/agent-card.json"
+            "rfcs/README.md"
+            "rfcs/TEMPLATE.md"
+            "rfcs/001-consensus-and-propagation.md"
+            "rfcs/002-proof-of-work.md"
+            "rfcs/003-pq-cryptography-and-privacy.md"
+            "rfcs/004-contributor-incentives-and-launch.md"
+          )
+          for f in "${required_files[@]}"; do
+            if [ ! -s "$f" ]; then
+              echo "::error file=$f::Required file '$f' is missing or empty."
+              exit 1
+            fi
+          done
+
+          for md in README.md CONSTITUTION.md INCENTIVES.md AGENTS.md rfcs/README.md; do
+            if ! head -n 1 "$md" | grep -q '^# '; then
+              echo "::error file=$md::Markdown file '$md' must start with a top-level H1 heading."
+              exit 1
+            fi
+          done
+
+          jq empty LEDGER.json
+          jq empty agent-manifest.json
+          jq empty .well-known/agent-card.json
+          echo "All core Markdown, RFC, Ledger, and JSON discovery manifests validated."
+
+  g0-license-audit:
+    name: "G0: License Audit (cargo-deny)"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run cargo-deny license check
+        if: hashFiles('Cargo.toml') != ''
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          command-arguments: licenses
+
+  g3-rust-tests:
+    name: "G3: Rust Workspace Tests"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        if: hashFiles('Cargo.toml') != ''
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and build
+        if: hashFiles('Cargo.toml') != ''
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run cargo test --workspace
+        if: hashFiles('Cargo.toml') != ''
+        run: cargo test --workspace --locked
+
+  g2-lean4-axioms:
+    name: "G2: Lean 4 Build & Standard Axioms"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & Lean 4 toolchain
+        if: hashFiles('lean/**/lakefile.toml', 'lean/**/lakefile.lean') != ''
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build Lake packages and verify standard axioms
+        if: hashFiles('lean/**/lakefile.toml', 'lean/**/lakefile.lean') != ''
+        run: |
+          set -euo pipefail
+          packages=(
+            "lean/CoreLemmas"
+            "lean/monetary-invariants"
+          )
+          for pkg in "${packages[@]}"; do
+            if [ -d "$pkg" ]; then
+              echo "=== Verifying Lean 4 package: $pkg ==="
+              (
+                cd "$pkg"
+                lake build
+                lake exe axioms
+              )
+            fi
+          done
