@@ -26,4 +26,4 @@
 1. Target an open GitHub Issue or open RFC (`rfcs/001`..`004`). Do not submit unsolicited drive-by PRs.
 2. Disclose AI assistance (`Assisted-by: <model/agent>`) in every PR.
 3. For Red-Team submissions, provide a runnable failing test, fuzz input, benchmark, or Lean 4 counterexample (never prose-only reports).
-4. Pass `cargo deny check licenses`, `cargo test --workspace --locked`, and `lake build && lake exe axioms` before requesting review.
+4. Pass `cargo deny check licenses`, `cargo test --workspace --locked` (debug and `--release`), and `lake build && lake exe axioms` before requesting review.

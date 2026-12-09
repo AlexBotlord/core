@@ -4,8 +4,8 @@
 - **Governance anchor:** [`CONSTITUTION.md`](./CONSTITUTION.md). Where this document and the Constitution disagree, the Constitution wins.
 - **Purpose:** Fix a minimal baseline for **Testnet v0 (`crates/node`)**, and — more importantly — list the decisions that become **permanent at Mainnet** under §1.3 ossification, so they are settled deliberately rather than by default.
 
-**Reading guide.** Every quantitative claim carries a tag:
-`[measured: <source>]` reproducible benchmark or merged test · `[proved: <theorem>]` Lean 4, standard axioms · `[estimate]` analysis not yet backed by an executable artifact (Constitution §2.2: estimates are not security claims).
+**Reading guide.** Every quantitative or correctness claim carries a tag:
+`[measured: <source>]` reproducible benchmark · `[tested: <tests>]` merged tests run in CI in debug and `--release` (evidence, not a proof) · `[proved: <theorem>]` Lean 4, standard axioms · `[estimate]` analysis not yet backed by an executable artifact (Constitution §2.2: estimates are not security claims).
 
 ---
 
@@ -136,7 +136,8 @@ Design inputs (not yet ratified): Draft RFCs #38/#39 (`@Seraphimchyk`), #35 (`@k
 | Claim | Status |
 | --- | --- |
 | 21 M cap and halving schedule (Bitcoin constants) | `[proved]` in `lean/monetary-invariants` (see §4.2 on rescaling) |
-| Mersenne31 field arithmetic | `[proved]` in `lean/mersenne31` for inputs `< 2^62`. The Rust 3-fold reduction for all `u64` is `[tested]` only; proof pending in #54 |
+| Mersenne31 ring laws (closure, commutativity, associativity, distributivity, identities, additive inverse) and `fastReduce x = x % P` for `x < 2^62` | `[proved]` in `lean/mersenne31` |
+| Mersenne31 multiplicative inverse (`inv`) and the Rust 3-fold reduction for all `u64` | `[tested]` in Rust only (`crates/core-types`). `inv` has no Lean theorem yet; the `u64` reduction proof is pending in #54 |
 | Domain-separated, depth-checked Merkle (`0x00`/`0x01`/`0x02` tags, sentinel padding) | `[tested]` in Rust (#53, all indices for `n ≤ 17`, mutation and odd-tree regressions). Lean spec and vectors pending in #56 |
 | PoW verification ≈ 4.7 µs, ≈ 200 B state | `[measured: Draft PR #39 crates/pow-bench]` — not yet merged or independently reproduced |
 | Orbit/LEO orphan rate, DAA partition recovery, rental-attack cost | `[estimate]` — harnesses required (A1–A3) |
@@ -156,10 +157,22 @@ CI note: G2 auto-discovers every `lean/<pkg>/` Lake package and **fails closed**
 
 ### Consensus admission rule
 
-No primitive, encoding, or verifier may be called from consensus code until **all** of the following hold:
+Consensus code (anything that decides block or transaction validity in `crates/node`) admits components through one of two paths.
+
+**(a) Protocol-specific consensus logic** covers emission, Merkle binding, the 256-bit ASERT DAA, canonical header and transaction encodings, sighash construction and domain tags, spend-template rules, and the UTXO state transition. It may be called only when **all** of the following hold:
 
 1. A `*Spec.lean` statement is merged and spec-locked (G1).
 2. Its proofs pass G2 with standard axioms only.
 3. Rust ↔ Lean differential vectors for it are checked in CI.
 
 Until then it stays a Rust-only prototype and must say so in its docs. Example: `verify_domain_merkle_proof` remains Rust-only until #56 lands. Decoders must also reject non-canonical encodings (e.g. `mersenne31::from_canonical`, tracked in #57).
+
+**(b) Standardized cryptographic primitives** are `SHA3-256` (FIPS 202), `SLH-DSA-SHA2-128s` / `SLH-DSA-SHAKE-128s` (FIPS 205), and any second hash family chosen under §4.1 / `RFC-002`. They are admitted when:
+
+1. The implementation is pinned and permissively licensed (G0).
+2. It passes the official known-answer tests in CI: NIST CAVP/ACVP vectors for FIPS algorithms, or the designers' reference vectors otherwise.
+3. Where possible, it is cross-checked against a second independent implementation.
+
+Formal verification of the primitive itself is optional. Lean specs under (a) model these primitives as **abstract functions with explicitly stated assumptions** (e.g. collision resistance, expressed as collision extraction, not as an `axiom`). Everything that *calls* a primitive (message encoding, domain separation, tag bytes) is protocol logic and falls under (a).
+
+**Review requirement.** Architecture, governance, and consensus-design PRs need at least two independent review passes before merge (see [`AGENTS.md`](./AGENTS.md) §1.7).
