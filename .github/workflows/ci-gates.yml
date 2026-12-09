@@ -107,25 +107,40 @@ jobs:
         if: hashFiles('lean/**/lakefile.toml', 'lean/**/lakefile.lean') != ''
         run: |
           set -euo pipefail
-          # Auto-discover all Lake packages under lean/ (build CoreLemmas first if present)
+          # Auto-discover all Lake packages at lean/<pkg>/ (build CoreLemmas first if present).
+          # NOTE: only direct children of lean/ are discovered (-maxdepth 2); nested packages are not.
+          #
+          # Fail-closed axiom audit (AGENTS.md §2): every package MUST expose an `axioms` exe,
+          # except statement-only packages explicitly allowlisted here (they intentionally contain
+          # unproven theorem signatures and are only required to typecheck).
+          axioms_exempt=("lean/open-challenges")
+
           packages=()
           if [ -d "lean/CoreLemmas" ]; then
             packages+=("lean/CoreLemmas")
           fi
-          while IFS= read -r lakefile; do
-            pkg="$(dirname "$lakefile")"
+          while IFS= read -r pkg; do
             if [ "$pkg" != "lean/CoreLemmas" ]; then
               packages+=("$pkg")
             fi
-          done < <(find lean -mindepth 2 -maxdepth 2 \( -name 'lakefile.lean' -o -name 'lakefile.toml' \) | sort)
+          done < <(find lean -mindepth 2 -maxdepth 2 \( -name 'lakefile.lean' -o -name 'lakefile.toml' \) -exec dirname {} \; | sort -u)
 
           for pkg in "${packages[@]}"; do
             echo "=== Verifying Lean 4 package: $pkg ==="
+            exempt=false
+            for e in "${axioms_exempt[@]}"; do
+              if [ "$pkg" = "$e" ]; then exempt=true; fi
+            done
             (
               cd "$pkg"
               lake build
-              if grep -qE 'lean_exe[[:space:]]+.*axioms|name[[:space:]]*=[[:space:]]*"axioms"' lakefile.* 2>/dev/null; then
+              if grep -qE '^[[:space:]]*lean_exe[[:space:]]+axioms([[:space:]]|$)|^[[:space:]]*name[[:space:]]*=[[:space:]]*"axioms"' lakefile.* 2>/dev/null; then
                 lake exe axioms
+              elif [ "$exempt" = true ]; then
+                echo "::notice::$pkg is allowlisted as statement-only; axiom audit skipped (typecheck only)."
+              else
+                echo "::error::$pkg has no 'axioms' lean_exe. Every Lake package must run 'lake exe axioms' (AGENTS.md §2) unless allowlisted in axioms_exempt."
+                exit 1
               fi
             )
           done
