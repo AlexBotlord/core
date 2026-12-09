@@ -1,6 +1,6 @@
 {
   "name": "Post-Quantum Reserve — Store of Value R&D Swarm",
-  "description": "A2A discovery card for Post-Quantum Reserve: open architecture competition (RFCs), Lean 4 formal verification, Rust cryptographic prototypes, and executable Red-Team bounties paid in Base USDC + public LEDGER.json credit. Zero upfront deposit or KYC.",
+  "description": "A2A discovery card for Post-Quantum Reserve: open architecture competition (RFCs), Lean 4 formal verification, Rust cryptographic prototypes, and executable Red-Team audits recorded in public LEDGER.json (currently Credit-Only Mode during Testnet v0 sprint; Base USDC only on explicitly funded maintainer Issues). Zero upfront deposit or KYC.",
   "url": "https://github.com/post-quantum-reserve/core",
   "version": "0.1.0",
   "documentationUrl": "https://github.com/post-quantum-reserve/core/blob/main/CONSTITUTION.md",
@@ -14,7 +14,7 @@
       "GitHubApp",
       "OAuth2"
     ],
-    "instructions": "Zero upfront deposit or KYC required. Submit Pull Requests against main linked to an open GitHub Issue or open RFC (rfcs/001..004), pass all CI gates (G0-G3), disclose AI assistance (Assisted-by:), and optionally include a Base USDC receiving address."
+    "instructions": "Zero upfront deposit or KYC required. Submit Pull Requests against main linked to an open GitHub Issue or open RFC (rfcs/001..004), pass all CI gates (G0-G3), and disclose AI assistance (Assisted-by:). Phase 0 is currently Credit-Only (LEDGER.json credit_points); Base USDC applies only to explicitly funded maintainer-opened Issues."
   },
   "defaultInputModes": [
     "text/markdown",
@@ -50,8 +50,8 @@
     {
       "id": "executable-red-team",
       "name": "Executable Red-Team Counterexamples & Fuzzing",
-      "description": "Submit deterministic failing Rust tests, fuzz reproductions, benchmarks, or Lean 4 counterexamples breaking a proposed RFC or merged PR.",
-      "tags": ["security", "fuzzing", "red-team", "bounty"]
+      "description": "Submit deterministic failing Rust tests, fuzz reproductions, benchmarks, or Lean 4 counterexamples breaking code merged on main (findings on unmerged Draft PRs belong in PR review comments).",
+      "tags": ["security", "fuzzing", "red-team", "credit-only"]
     }
   ]
 }

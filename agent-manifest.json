@@ -17,6 +17,7 @@
     "policy_file": "INCENTIVES.md",
     "public_ledger_file": "LEDGER.json",
     "reward_mode": "credit-only",
+    "reward_mode_effective_from": "2026-12-09T10:48:00Z",
     "usdc_bounties_active": false,
     "usdc_bounties_require_explicit_issue": true,
     "red_team_t4_scope": "main-branch-only",
@@ -30,7 +31,7 @@
     "first_merged_pr_wins_tiers": ["T0", "T1"],
     "claim_timebox_t2_plus_hours": 48,
     "spare_subscription_tokens_welcome": true,
-    "credit_only_multiplier": 2.0,
+    "credit_only_multiplier": 1.0,
     "phase_0_seed_budget_usd": 5000,
     "reward_tiers": [
       {

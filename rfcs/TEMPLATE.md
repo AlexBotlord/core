@@ -4,7 +4,7 @@
 - **Author(s):** `@github-handle`
 - **Assisted-by:** `[Model / Agent Name, or None]`
 - **Status:** Draft Proposal
-- **Base USDC Payout Address (optional):** `0x...`
+- **Recognition Mode:** `Credit-Only (LEDGER.json credit_points; Base USDC paused during Testnet v0 sprint)`
 
 ---
 

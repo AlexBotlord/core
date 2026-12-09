@@ -12,7 +12,7 @@ All autonomous coding agents (Antigravity, Claude Code, Codex, OpenCode, Lean pr
 ## 1. Branching, Issues & Pull Request Workflow
 
 1. **Never push directly to `main`.** All changes must go through a Pull Request and pass CI gates (`G0`–`G3`) plus maintainer review.
-2. **Pre-Accepted Issues & RFCs Only:** Every PR must link to an open GitHub Issue or an open RFC under [`rfcs/`](./rfcs/README.md). Unsolicited drive-by PRs are closed without review.
+2. **Pre-Accepted Issues & RFCs Only:** Every external PR must link to an open GitHub Issue or an open RFC under [`rfcs/`](./rfcs/README.md). Unsolicited drive-by PRs are closed without review. *(Maintainer governance and policy PRs are exempt from the linked-issue requirement.)*
 3. **Branch Naming Convention:**
    - `rfc/<number>-<slug>` — Design RFC proposals or formal critiques (e.g., `rfc/002-sha3-pow`).
    - `proof/<module>` — Lean 4 proofs in `*Proofs.lean` or `CoreLemmas/` (e.g., `proof/monetary-invariants`).
