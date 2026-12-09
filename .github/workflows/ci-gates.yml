@@ -119,3 +119,11 @@ jobs:
               )
             fi
           done
+
+          echo "=== Verifying Lean 4 -> Rust executable test vectors ==="
+          (
+            cd lean/monetary-invariants
+            lake exe export-vectors > /tmp/lean_verified_vectors.json
+          )
+          diff -u vectors/verified_vectors.json /tmp/lean_verified_vectors.json
+          echo "Lean 4 -> Rust verified_vectors.json matches byte-for-byte."
