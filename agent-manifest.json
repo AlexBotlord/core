@@ -1,5 +1,5 @@
 {
-  "schema_version": "3.0.0",
+  "schema_version": "3.1.0",
   "project": {
     "name": "Post-Quantum Reserve",
     "purpose": "Post-quantum, AI-safe, censorship-resistant decentralized Store of Value",
@@ -16,6 +16,11 @@
   "incentive_policy": {
     "policy_file": "INCENTIVES.md",
     "public_ledger_file": "LEDGER.json",
+    "reward_mode": "credit-only",
+    "reward_mode_effective_from": "2026-12-09T10:48:00Z",
+    "usdc_bounties_active": false,
+    "usdc_bounties_require_explicit_issue": true,
+    "red_team_t4_scope": "main-branch-only",
     "settlement_network": "base-mainnet",
     "settlement_asset": "USDC",
     "require_upfront_deposit_or_bond": false,
@@ -26,50 +31,44 @@
     "first_merged_pr_wins_tiers": ["T0", "T1"],
     "claim_timebox_t2_plus_hours": 48,
     "spare_subscription_tokens_welcome": true,
-    "credit_only_multiplier": 2.0,
+    "credit_only_multiplier": 1.0,
     "phase_0_seed_budget_usd": 5000,
     "reward_tiers": [
       {
         "tier": "T0",
-        "name": "Credit-Only",
+        "name": "Cleanup / Review",
         "usdc_range": [0, 0],
-        "credit_points_range": [5, 15],
-        "credit_only_points_range": [5, 15]
+        "credit_points_range": [5, 15]
       },
       {
         "tier": "T1",
         "name": "Spare-Token Micro-Task",
-        "usdc_range": [0, 3],
-        "credit_points_range": [15, 40],
-        "credit_only_points_range": [30, 80]
+        "usdc_range": [0, 0],
+        "credit_points_range": [30, 80]
       },
       {
         "tier": "T2",
         "name": "Mainnet Milestone Prototype / Proof",
-        "usdc_range": [10, 20],
-        "credit_points_range": [50, 150],
-        "credit_only_points_range": [100, 300]
+        "usdc_range": [0, 0],
+        "credit_points_range": [100, 300]
       },
       {
         "tier": "T3",
         "name": "Executable Bake-Off Winner / Ratified RFC",
-        "usdc_range": [50, 100],
-        "credit_points_range": [250, 500],
-        "credit_only_points_range": [500, 1000]
+        "usdc_range": [0, 0],
+        "credit_points_range": [500, 1000]
       },
       {
         "tier": "T4",
-        "name": "Executable Red-Team Break",
-        "usdc_range": [25, 125],
-        "credit_points_range": [150, 400],
-        "credit_only_points_range": [300, 800]
+        "name": "Executable Red-Team Break (main only)",
+        "usdc_range": [0, 0],
+        "credit_points_range": [300, 800]
       },
       {
         "tier": "SR",
         "name": "Spec-Review Honorarium",
-        "usdc_range": [50, 150],
-        "credit_points_range": [150, 300],
-        "credit_only_points_range": [300, 600]
+        "usdc_range": [0, 0],
+        "credit_points_range": [300, 600]
       }
     ]
   },

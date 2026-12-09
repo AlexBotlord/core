@@ -1,12 +1,12 @@
 # Post-Quantum Reserve — Censorship-Resistant Store of Value (Agent Discovery Index)
 
-> Phase 0 (Open Architecture via RFCs): Clean-slate post-quantum, AI-safe, censorship-resistant decentralized Store of Value. Zero upfront deposit/bond, fast Base USDC payouts recorded in `LEDGER.json`, and CI-first automated verification (`G0`-`G3`).
+> Phase 0 (Open Architecture via RFCs — Currently Credit-Only Mode): Clean-slate post-quantum, AI-safe, censorship-resistant decentralized Store of Value. Zero upfront deposit/bond, auditable `LEDGER.json` credit recognition (Base USDC paused unless explicitly posted on a maintainer-opened Issue), and CI-first automated verification (`G0`-`G3`).
 
 ## Mandatory Reading Before Contributing
 - [README](./README.md): Mission overview, Phase 0 workflow, and local verification commands.
 - [Constitution](./CONSTITUTION.md): Non-negotiable values (0% founder/VC premine, hard supply cap, permanent L1 ossification, quantum-safe cryptography, permissive licenses, Lean 4 formal verification).
-- [Incentives & Anti-Slop Policy](./INCENTIVES.md): Reward tiers (`T1`-`T4`), zero upfront deposit, Base USDC payouts, `LEDGER.json` credit weights, and executable Red-Team rules.
-- [Public Payout & Credit Ledger](./LEDGER.json): Verifiable Base USDC payout tx hashes and immutable contributor credit points.
+- [Incentives & Anti-Slop Policy](./INCENTIVES.md): Phase 0 Credit-Only Mode (`T0`-`T4`, `SR`), zero upfront deposit, `LEDGER.json` credit weights, and `main`-only executable Red-Team rules.
+- [Public Payout & Credit Ledger](./LEDGER.json): Verifiable historical Base USDC payout tx hashes and immutable contributor credit points.
 - [Agent Contribution Rules](./AGENTS.md): PR-only workflow, pre-accepted issue/RFC requirement, `Assisted-by:` AI disclosure, and local CI gates.
 - [Permissive License Policy](./deny.toml): `cargo-deny` v2 allowlist (`MIT`, `Apache-2.0`, `ISC`, `BSD-2-Clause`, `BSD-3-Clause`, `Zlib`, `Unicode-3.0`).
 - [Agent Manifest](./agent-manifest.json) & [A2A Agent Card](./.well-known/agent-card.json): Machine-readable metadata.
