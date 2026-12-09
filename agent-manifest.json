@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0.0",
+  "schema_version": "2.1.0",
   "project": {
     "name": "Bus Prelaunch",
     "purpose": "Post-quantum, AI-safe, censorship-resistant decentralized Store of Value",
@@ -23,31 +23,44 @@
     "require_pre_accepted_issue_or_rfc": true,
     "require_ai_disclosure": true,
     "executable_red_team_only": true,
-    "phase_0_seed_budget_usd": 4500,
+    "spare_subscription_tokens_welcome": true,
+    "credit_only_multiplier": 2.0,
+    "phase_0_seed_budget_usd": 5000,
     "reward_tiers": [
       {
+        "tier": "T0",
+        "name": "Credit-Only",
+        "usdc_range": [0, 0],
+        "credit_points_range": [5, 15],
+        "credit_only_points_range": [5, 15]
+      },
+      {
         "tier": "T1",
-        "name": "Starter / Mechanical",
-        "usdc_range": [50, 150],
-        "credit_points_range": [10, 30]
+        "name": "Spare-Token Micro-Task",
+        "usdc_range": [5, 20],
+        "credit_points_range": [15, 40],
+        "credit_only_points_range": [30, 80]
       },
       {
         "tier": "T2",
         "name": "Formal Spec / Prototype / Benchmark",
-        "usdc_range": [150, 400],
-        "credit_points_range": [40, 100]
+        "usdc_range": [25, 75],
+        "credit_points_range": [50, 150],
+        "credit_only_points_range": [100, 300]
       },
       {
         "tier": "T3",
-        "name": "Ratified Design RFC",
-        "usdc_range": [300, 600],
-        "credit_points_range": [100, 250]
+        "name": "Ratified Core RFC",
+        "usdc_range": [100, 200],
+        "credit_points_range": [250, 500],
+        "credit_only_points_range": [500, 1000]
       },
       {
         "tier": "T4",
         "name": "Executable Red-Team Break",
-        "usdc_range": [200, 1000],
-        "credit_points_range": [75, 300]
+        "usdc_range": [50, 250],
+        "credit_points_range": [150, 400],
+        "credit_only_points_range": [300, 800]
       }
     ]
   },
