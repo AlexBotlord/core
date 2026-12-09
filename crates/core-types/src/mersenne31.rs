@@ -2,6 +2,15 @@
 //!
 //! All operations avoid hardware integer division/modulo instructions and are differentially
 //! tested against deterministic vectors exported from `lean/mersenne31` (`lake exe export-vectors`).
+//!
+//! # Canonical encodings (decoding boundary)
+//!
+//! Arithmetic functions in this module accept any `u32` and silently [`canonicalize`] it, so
+//! release builds never corrupt field state. That leniency is **only** for internal arithmetic.
+//! Every serialization, network, or consensus decoding boundary MUST use [`from_canonical`] and
+//! reject `a >= P`. Otherwise distinct encodings (`0` / `P`, or `1` / `2^31` / `u32::MAX`)
+//! would decode to the same field element, a malleability vector forbidden by
+//! `ARCHITECTURE.md` (A5, canonical encodings).
 
 /// Mersenne31 prime modulus `p = 2^31 - 1 = 2_147_483_647`.
 pub const P: u32 = (1u32 << 31) - 1;
@@ -26,6 +35,19 @@ pub const fn canonicalize(a: u32) -> u32 {
 #[inline]
 pub const fn is_canonical(a: u32) -> bool {
     a < P
+}
+
+/// Strict decoder for serialization / consensus boundaries: returns `Some(a)` iff `a < P`.
+///
+/// Unlike [`canonicalize`], this **rejects** non-canonical encodings so that every field element
+/// has exactly one valid wire representation (see module docs, "Canonical encodings").
+#[inline]
+pub const fn from_canonical(a: u32) -> Option<u32> {
+    if a < P {
+        Some(a)
+    } else {
+        None
+    }
 }
 
 /// Single bit-shift fold `(x & P) + (x >> 31)` (formally proven residue-preserving in `Mersenne31.reduceStep_mod`).
@@ -203,6 +225,15 @@ mod tests {
             let r = fast_reduce(x);
             assert!(r < P, "fast_reduce({x}) = {r} is not canonical");
             assert_eq!(r as u64, x % P_U64, "fast_reduce({x}) mismatch");
+        }
+    }
+
+    #[test]
+    fn from_canonical_rejects_every_non_canonical_encoding() {
+        assert_eq!(from_canonical(0), Some(0));
+        assert_eq!(from_canonical(P - 1), Some(P - 1));
+        for a in [P, P + 1, 1u32 << 31, u32::MAX - 1, u32::MAX] {
+            assert_eq!(from_canonical(a), None, "non-canonical {a} must be rejected");
         }
     }
 }

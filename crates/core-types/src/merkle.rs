@@ -32,7 +32,7 @@ where
 ///
 /// **WARNING:** This abstract verifier mirrors `MerkleSpec.lean` (for differential vector tests
 /// only) and performs neither leaf/node domain separation nor tree-depth checks. Consensus code
-/// MUST use [`verify_domain_merkle_proof`].
+/// MUST NOT use it. Use [`verify_domain_merkle_proof`] once its Lean spec lands.
 pub fn verify_merkle_proof<F>(hash: F, leaf: u64, proof: &[ProofStep], expected_root: u64) -> bool
 where
     F: Fn(u64, u64) -> u64,
@@ -48,11 +48,44 @@ pub fn test_mix_hash(a: u64, b: u64) -> u64 {
         .wrapping_add(1)
 }
 
+// ---------------------------------------------------------------------------------------------
+// Domain-separated Merkle tree (consensus construction)
+// ---------------------------------------------------------------------------------------------
+//
+// Tree shape (normative for `verify_domain_merkle_proof`, `domain_merkle_root`,
+// `domain_merkle_proof`):
+//
+// 1. For `n = leaf_count >= 1`, let `d = expected_merkle_depth(n) = ceil(log2 n)` and `w = 2^d`.
+// 2. Leaf level (width `w`): position `i < n` holds `H(LEAF_DOMAIN_TAG || leaf_bytes_i)`;
+//    positions `n <= i < w` hold the fixed sentinel `padding_digest() = H(PADDING_DOMAIN_TAG)`.
+//    The last leaf is NEVER duplicated (Bitcoin-style duplication is what makes
+//    CVE-2012-2459 possible).
+// 3. Every internal node is `H(NODE_DOMAIN_TAG || left || right)`, including all-padding subtrees.
+// 4. A proof for index `i` is exactly `d` sibling digests, bottom-up; the bit `(i >> k) & 1`
+//    selects whether the running digest is the left (0) or right (1) input at level `k`.
+//
+// Hash contract: `hash_domain(tag, data)` MUST compute a collision-resistant `H(tag || data)`
+// with `tag` absorbed as a one-byte prefix in the same instance (not a per-tag key or
+// personalization that changes the security reduction). The three tags make leaf digests,
+// internal nodes, and padding pairwise distinct under collision resistance.
+
 /// Domain separation prefix for leaf digests (`0x00 || leaf_bytes`).
 pub const LEAF_DOMAIN_TAG: u8 = 0x00;
 
 /// Domain separation prefix for internal Merkle nodes (`0x01 || left || right`).
 pub const NODE_DOMAIN_TAG: u8 = 0x01;
+
+/// Domain separation prefix for the padding sentinel (`0x02`, empty payload).
+pub const PADDING_DOMAIN_TAG: u8 = 0x02;
+
+/// Padding digest `H(PADDING_DOMAIN_TAG)` filling leaf positions `leaf_count..2^depth`.
+#[inline]
+pub fn padding_digest<H>(hash_domain: &H) -> [u8; 32]
+where
+    H: Fn(u8, &[u8]) -> [u8; 32],
+{
+    hash_domain(PADDING_DOMAIN_TAG, &[])
+}
 
 /// Exact binary Merkle tree depth `ceil(log2(leaf_count))` for a non-empty tree (`None` if `leaf_count == 0`).
 ///
@@ -80,14 +113,29 @@ where
     hash_domain(NODE_DOMAIN_TAG, &buf)
 }
 
-/// Production-grade domain-separated, depth-checked Merkle inclusion verifier (fixes PR #46).
+/// Domain-separated, depth-checked Merkle inclusion verifier (fixes PR #46).
 ///
-/// Security properties:
-/// 1. Distinct `0x00` leaf / `0x01` internal-node domain tags prevent internal nodes from
-///    verifying as leaves (second-preimage forgery).
-/// 2. Enforces `proof.len() == expected_merkle_depth(leaf_count)` and `leaf_index < leaf_count`:
-///    preserves valid single-leaf trees (`leaf_count == 1`, empty proof), rejects empty/truncated
-///    proofs for multi-leaf trees, and blocks CVE-2012-2459 duplicate-leaf ambiguity.
+/// Verifies that `leaf_bytes` sits at `leaf_index` in the padded tree described in the
+/// "Tree shape" section above, whose root is `expected_root`.
+///
+/// Security properties (assuming `hash_domain` meets the hash contract above):
+/// 1. **Leaf/node separation:** the `0x00` leaf and `0x01` node tags stop an internal node from
+///    verifying as a leaf (the second-preimage forgery from PR #46).
+/// 2. **Exact depth:** `proof.len() == expected_merkle_depth(leaf_count)` and
+///    `leaf_index < leaf_count` reject empty or truncated proofs for multi-leaf trees. Valid
+///    single-leaf trees (`leaf_count == 1`, empty proof) are still accepted.
+/// 3. **No duplicate-leaf ambiguity (CVE-2012-2459):** this holds *because builders pad with
+///    [`padding_digest`] and never duplicate the last leaf*. No real leaf digest can equal the
+///    padding sentinel, so `{a, b, c}` and `{a, b, c, c}` have different roots, and no proof can
+///    put a real leaf in a padding position.
+///
+/// **`leaf_count` is caller-supplied and NOT authenticated by this function.** Lying about it can
+/// never make a non-member verify. But two counts with the same depth (e.g. 5 and 8) accept the
+/// same proofs. Consensus callers MUST take `leaf_count` from committed data (e.g. a header or
+/// transaction field covered by the signature or PoW), never from the prover.
+///
+/// Status: Rust-only. There is no Lean spec or cross-language vectors yet (tracked as a follow-up).
+/// Do not use in consensus code until a `DomainMerkleSpec.lean` and vectors land.
 pub fn verify_domain_merkle_proof<H>(
     hash_domain: H,
     leaf_bytes: &[u8],
@@ -117,6 +165,66 @@ where
         idx >>= 1;
     }
     cur == *expected_root
+}
+
+/// Leaf level of the padded tree: leaf digests followed by [`padding_digest`] up to `2^depth`.
+fn padded_leaf_level<H, L>(hash_domain: &H, leaves: &[L]) -> Option<Vec<[u8; 32]>>
+where
+    H: Fn(u8, &[u8]) -> [u8; 32],
+    L: AsRef<[u8]>,
+{
+    let depth = expected_merkle_depth(leaves.len() as u64)?;
+    let width = 1usize.checked_shl(depth as u32)?;
+    let mut level: Vec<[u8; 32]> = leaves
+        .iter()
+        .map(|leaf| hash_domain(LEAF_DOMAIN_TAG, leaf.as_ref()))
+        .collect();
+    level.resize(width, padding_digest(hash_domain));
+    Some(level)
+}
+
+fn next_level<H>(hash_domain: &H, level: &[[u8; 32]]) -> Vec<[u8; 32]>
+where
+    H: Fn(u8, &[u8]) -> [u8; 32],
+{
+    level
+        .chunks_exact(2)
+        .map(|pair| hash_internal_node(hash_domain, &pair[0], &pair[1]))
+        .collect()
+}
+
+/// Reference builder: the domain-separated root of `leaves` (`None` for an empty tree).
+pub fn domain_merkle_root<H, L>(hash_domain: H, leaves: &[L]) -> Option<[u8; 32]>
+where
+    H: Fn(u8, &[u8]) -> [u8; 32],
+    L: AsRef<[u8]>,
+{
+    let mut level = padded_leaf_level(&hash_domain, leaves)?;
+    while level.len() > 1 {
+        level = next_level(&hash_domain, &level);
+    }
+    level.first().copied()
+}
+
+/// Reference builder: the inclusion proof for `leaves[leaf_index]`
+/// (`None` if `leaf_index >= leaves.len()`).
+pub fn domain_merkle_proof<H, L>(hash_domain: H, leaves: &[L], leaf_index: usize) -> Option<Vec<[u8; 32]>>
+where
+    H: Fn(u8, &[u8]) -> [u8; 32],
+    L: AsRef<[u8]>,
+{
+    if leaf_index >= leaves.len() {
+        return None;
+    }
+    let mut level = padded_leaf_level(&hash_domain, leaves)?;
+    let mut idx = leaf_index;
+    let mut proof = Vec::new();
+    while level.len() > 1 {
+        proof.push(level[idx ^ 1]);
+        level = next_level(&hash_domain, &level);
+        idx >>= 1;
+    }
+    Some(proof)
 }
 
 #[cfg(test)]
@@ -231,5 +339,111 @@ mod domain_tests {
             &[l1, n23],
             &root
         ));
+
+        // 6. Reference builder reproduces the hand-built 4-leaf tree.
+        let leaves: [&[u8]; 4] = [b"tx0", b"tx1", b"tx2", b"tx3"];
+        assert_eq!(domain_merkle_root(test_domain_hash32, &leaves), Some(root));
+        assert_eq!(domain_merkle_proof(test_domain_hash32, &leaves, 0), Some(vec![l1, n23]));
+    }
+
+    fn leaves_of(n: usize) -> Vec<Vec<u8>> {
+        (0..n).map(|i| format!("tx{i}").into_bytes()).collect()
+    }
+
+    #[test]
+    fn builder_and_verifier_agree_for_every_index_and_reject_tampering() {
+        assert_eq!(domain_merkle_root(test_domain_hash32, &leaves_of(0)), None);
+        for n in 1..=17usize {
+            let leaves = leaves_of(n);
+            let root = domain_merkle_root(test_domain_hash32, &leaves).unwrap();
+            let depth = expected_merkle_depth(n as u64).unwrap();
+            assert_eq!(domain_merkle_proof(test_domain_hash32, &leaves, n), None);
+
+            for (i, leaf) in leaves.iter().enumerate() {
+                let proof = domain_merkle_proof(test_domain_hash32, &leaves, i).unwrap();
+                assert_eq!(proof.len(), depth, "n={n} i={i}");
+                assert!(
+                    verify_domain_merkle_proof(test_domain_hash32, leaf, i as u64, n as u64, &proof, &root),
+                    "valid proof rejected: n={n} i={i}"
+                );
+
+                // Any single-bit flip in any sibling must fail.
+                for k in 0..proof.len() {
+                    for bit in [0usize, 7, 128, 255] {
+                        let mut bad = proof.clone();
+                        bad[k][bit / 8] ^= 1 << (bit % 8);
+                        assert!(
+                            !verify_domain_merkle_proof(test_domain_hash32, leaf, i as u64, n as u64, &bad, &root),
+                            "tampered sibling accepted: n={n} i={i} k={k} bit={bit}"
+                        );
+                    }
+                }
+                // Wrong index (same leaf, same proof) must fail for every other real index.
+                for j in (0..n).filter(|&j| j != i) {
+                    assert!(
+                        !verify_domain_merkle_proof(test_domain_hash32, leaf, j as u64, n as u64, &proof, &root),
+                        "wrong index accepted: n={n} i={i} j={j}"
+                    );
+                }
+                // A leaf_count with a different depth must fail.
+                assert!(!verify_domain_merkle_proof(
+                    test_domain_hash32,
+                    leaf,
+                    i as u64,
+                    2 * n as u64 + 1,
+                    &proof,
+                    &root
+                ));
+                // Truncated / extended proofs must fail.
+                if depth > 0 {
+                    assert!(!verify_domain_merkle_proof(
+                        test_domain_hash32,
+                        leaf,
+                        i as u64,
+                        n as u64,
+                        &proof[..depth - 1],
+                        &root
+                    ));
+                }
+                let mut longer = proof.clone();
+                longer.push(root);
+                assert!(!verify_domain_merkle_proof(
+                    test_domain_hash32,
+                    leaf,
+                    i as u64,
+                    n as u64,
+                    &longer,
+                    &root
+                ));
+            }
+        }
+    }
+
+    #[test]
+    fn odd_trees_have_no_duplicate_leaf_ambiguity_cve_2012_2459() {
+        for n in [3usize, 5, 6, 7, 9] {
+            let leaves = leaves_of(n);
+            let root = domain_merkle_root(test_domain_hash32, &leaves).unwrap();
+
+            // Bitcoin-style "duplicate the last leaf up to a power of two" yields a DIFFERENT root.
+            let mut dup = leaves.clone();
+            while !dup.len().is_power_of_two() {
+                dup.push(dup.last().unwrap().clone());
+            }
+            let dup_root = domain_merkle_root(test_domain_hash32, &dup).unwrap();
+            assert_ne!(root, dup_root, "n={n}: padded root collides with duplicated-leaf root");
+
+            // No real leaf can be proven at a padding position, even if leaf_count is overstated
+            // to the full width: the proof the builder gives for the duplicate tree fails here.
+            let width = dup.len();
+            let last = leaves.last().unwrap();
+            for pad_idx in n..width {
+                let forged = domain_merkle_proof(test_domain_hash32, &dup, pad_idx).unwrap();
+                assert!(
+                    !verify_domain_merkle_proof(test_domain_hash32, last, pad_idx as u64, width as u64, &forged, &root),
+                    "n={n}: last leaf proven at padding index {pad_idx}"
+                );
+            }
+        }
     }
 }
