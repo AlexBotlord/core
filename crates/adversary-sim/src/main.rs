@@ -102,32 +102,34 @@ fn main() {
     }
 
     println!();
-    println!("## A3a: Differential Orphan Rate (1% Miner Behind Slow Link vs. Terrestrial Fiber Majority)");
+    println!("## A3a: Differential Orphan Rate (1% Miner Behind Slow Link vs. Terrestrial Fiber Majority, Proportional `B_max`)");
     println!();
-    println!("| Slow Link Profile | Relay Mode | T (s) | Publish Delay (s) | Miner Orphan % | Majority Orphan % | Differential Orphan % |");
-    println!("| --- | --- | ---: | ---: | ---: | ---: | ---: |");
+    println!("| Slow Link Profile | Relay | T (s) | B_max (KiB) | Headers (MB/yr) | Publish Delay (s) | Miner Orphan % | Diff. Orphan % |");
+    println!("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |");
     for r in a3_starlink::run_a3_matrix() {
         println!(
-            "| {} | {} | {} | {:.3} | {:.3}% | {:.3}% | +{:.3}% |",
+            "| {} | {} | {} | {} | {:.1} | {:.3} | {:.3}% | +{:.3}% |",
             r.link,
             r.relay_mode,
             r.block_time_secs,
+            r.block_size_kib,
+            r.header_mb_per_year,
             r.publish_delay_secs,
             r.miner_orphan_pct,
-            r.majority_orphan_pct,
             r.differential_orphan_pct
         );
     }
 
     println!();
-    println!("## A3b: Compact-Block Mempool Overlap Sensitivity Sweep (`T = 120 s`, `B_max = 2 MiB`)");
+    println!("## A3b: Compact-Block Mempool Overlap Sensitivity Sweep (`T = 15s / 256 KiB` & `T = 120s / 2 MiB`)");
     println!();
-    println!("| Slow Link Profile | Mempool Overlap | Publish Delay (s) | Miner Orphan % | Differential Orphan % |");
-    println!("| --- | ---: | ---: | ---: | ---: |");
+    println!("| Slow Link Profile | T (s) | Mempool Overlap | Publish Delay (s) | Miner Orphan % | Diff. Orphan % |");
+    println!("| --- | ---: | ---: | ---: | ---: | ---: |");
     for r in a3_starlink::run_a3_overlap_sweep() {
         println!(
-            "| {} | {:.1}% | {:.3} | {:.3}% | +{:.3}% |",
+            "| {} | {} | {:.1}% | {:.3} | {:.3}% | +{:.3}% |",
             r.link,
+            r.block_time_secs,
             r.mempool_overlap_pct,
             r.publish_delay_secs,
             r.miner_orphan_pct,
