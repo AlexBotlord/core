@@ -53,7 +53,8 @@ jobs:
           jq empty LEDGER.json
           jq empty agent-manifest.json
           jq empty .well-known/agent-card.json
-          echo "All core Markdown, RFC, Ledger, and JSON discovery manifests validated."
+          python3 scripts/generate_leaderboard.py --check
+          echo "All core Markdown, RFC, Ledger, Leaderboard, and JSON discovery manifests validated."
 
   g0-license-audit:
     name: "G0: License Audit (cargo-deny)"
