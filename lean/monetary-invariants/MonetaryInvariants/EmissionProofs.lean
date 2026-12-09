@@ -77,7 +77,7 @@ theorem cumulative_block_supply_eq_partial (h : Nat) :
       have hMod : (k + 1) % halvingInterval = 0 := by
         unfold halvingInterval at *; omega
       rw [hDiv, hMod, Nat.zero_mul, Nat.add_zero, cumulativeEpochSupply]
-      rw [Nat.add_assoc, ← Nat.succ_mul, hEqMod]
+      rw [Nat.add_assoc, ← Nat.succ_mul, Nat.succ_eq_add_one, hEqMod]
 
 /-- Verified Theorem: For every block height `h : Nat` to infinity, `cumulativeBlockSupply h ≤ maxSupplyCap`. -/
 theorem cumulative_block_supply_le_cap : CumulativeBlockSupplyLeCapStmt := by
