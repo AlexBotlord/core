@@ -1,27 +1,24 @@
 namespace CoreLemmas
 
-/-- Total basis points representing 100% capacity. -/
-def totalBps : Nat := 10000
-
-/-- Fixed 20% (2,000 bps) L1 capacity reserved for L2 state-channel disputes (`genesis_spec.md` Section 2.3). -/
-def reservedDisputeBps : Nat := 2000
-
-/-- Recursive sum of note values in an epoch transition. -/
-def sumValues : List Nat → Nat
+/-- Recursive sum of natural-number monetary amounts. -/
+def sumAmounts : List Nat → Nat
   | [] => 0
-  | v :: vs => v + sumValues vs
+  | v :: vs => v + sumAmounts vs
 
 /-- Pure list duplicate-freeness predicate without external library imports. -/
 def noDuplicates : List Nat → Prop
   | [] => True
   | x :: xs => x ∉ xs ∧ noDuplicates xs
 
-theorem sumValues_nil : sumValues [] = 0 := rfl
+theorem sumAmounts_nil : sumAmounts [] = 0 := rfl
 
-theorem sumValues_cons (v : Nat) (vs : List Nat) :
-    sumValues (v :: vs) = v + sumValues vs := rfl
+theorem sumAmounts_cons (v : Nat) (vs : List Nat) :
+    sumAmounts (v :: vs) = v + sumAmounts vs := rfl
 
-theorem reserved_bps_le_total : reservedDisputeBps ≤ totalBps := by
-  decide
+theorem sumAmounts_append (xs ys : List Nat) :
+    sumAmounts (xs ++ ys) = sumAmounts xs + sumAmounts ys := by
+  induction xs with
+  | nil => simp [sumAmounts]
+  | cons x xs ih => simp [sumAmounts, ih, Nat.add_assoc]
 
 end CoreLemmas

@@ -1,5 +1,6 @@
-schema_version: "1.1"
-project: "mersenne-bus-prelaunch"
+schema_version: "2.0"
+project: "bus_prelaunch"
+phase: "phase-0-open-architecture"
 lean_toolchain: "leanprover/lean4:v4.14.0"
 
 axiom_policy:
@@ -16,57 +17,29 @@ shared_libraries:
     path: lean/CoreLemmas
     sparse_checkout_paths:
       - lean/CoreLemmas
-    description: "Reusable pure-Lean arithmetic, list sum, duplicate-freeness, and basis-point lemmas."
+    description: "Reusable pure-Lean arithmetic, list sum, and duplicate-freeness lemmas."
 
 packages:
-  - name: utxo-accumulator-spec
-    path: lean/utxo-accumulator-spec
-    mapped_rust_crate: crates/accumulator
-    sparse_checkout_paths:
-      - lean/CoreLemmas
-      - lean/utxo-accumulator-spec
-    locked_spec_files:
-      - lean/utxo-accumulator-spec/UtxoAccumulatorSpec/AccumulatorSpec.lean
-    editable_proof_files:
-      - lean/utxo-accumulator-spec/UtxoAccumulatorSpec/AccumulatorProofs.lean
-    theorems:
-      - id: conservation_of_value_per_epoch
-        symbol: UtxoAccumulator.conservation_of_value_per_epoch
-        statement_def: UtxoAccumulator.ConservationOfValuePerEpochStmt
-        status: baseline_verified
-      - id: no_double_spend_via_nullifier
-        symbol: UtxoAccumulator.no_double_spend_via_nullifier
-        statement_def: UtxoAccumulator.NoDoubleSpendViaNullifierStmt
-        status: baseline_verified
-
-  - name: plonky3-verifier-spec
-    path: lean/plonky3-verifier-spec
-    mapped_rust_crate: crates/epoch-verifier
-    sparse_checkout_paths:
-      - lean/CoreLemmas
-      - lean/plonky3-verifier-spec
-    locked_spec_files:
-      - lean/plonky3-verifier-spec/Plonky3VerifierSpec/VerifierSpec.lean
-    editable_proof_files:
-      - lean/plonky3-verifier-spec/Plonky3VerifierSpec/VerifierProofs.lean
-    theorems:
-      - id: epoch_verifier_soundness_bound
-        symbol: Plonky3Verifier.epoch_verifier_soundness_bound
-        statement_def: Plonky3Verifier.EpochVerifierSoundnessBoundStmt
-        status: baseline_verified
-
-  - name: dispute-lane-spec
-    path: lean/dispute-lane-spec
+  - name: monetary-invariants
+    path: lean/monetary-invariants
     mapped_rust_crate: crates/core-types
     sparse_checkout_paths:
       - lean/CoreLemmas
-      - lean/dispute-lane-spec
+      - lean/monetary-invariants
     locked_spec_files:
-      - lean/dispute-lane-spec/DisputeLaneSpec/DisputeSpec.lean
+      - lean/monetary-invariants/MonetaryInvariants/MonetarySpec.lean
     editable_proof_files:
-      - lean/dispute-lane-spec/DisputeLaneSpec/DisputeProofs.lean
+      - lean/monetary-invariants/MonetaryInvariants/MonetaryProofs.lean
     theorems:
-      - id: dispute_lane_capacity_bound
-        symbol: DisputeLane.dispute_lane_capacity_bound
-        statement_def: DisputeLane.DisputeLaneCapacityBoundStmt
+      - id: conservation_of_value
+        symbol: MonetaryInvariants.conservation_of_value
+        statement_def: MonetaryInvariants.ConservationOfValueStmt
+        status: baseline_verified
+      - id: supply_cap_bound
+        symbol: MonetaryInvariants.supply_cap_bound
+        statement_def: MonetaryInvariants.SupplyCapBoundStmt
+        status: baseline_verified
+      - id: no_double_spend
+        symbol: MonetaryInvariants.no_double_spend
+        statement_def: MonetaryInvariants.NoDoubleSpendStmt
         status: baseline_verified

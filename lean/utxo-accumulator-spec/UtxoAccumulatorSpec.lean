@@ -1,2 +1,0 @@
-import UtxoAccumulatorSpec.AccumulatorSpec
-import UtxoAccumulatorSpec.AccumulatorProofs

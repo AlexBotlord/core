@@ -1,60 +1,54 @@
-# AGENTS.md — Multi-Account & Autonomous Agent Workspace Rules
+# AGENTS.md — Autonomous Agent & Multi-Account Contribution Rules
 
 **Repository:** `richardmentormatch/bus_prelaunch`  
-**Project Identity:** Mersenne (`$MRSN`) / Bus Prelaunch  
-**Canonical Specification:** [`genesis_spec.md`](./genesis_spec.md) (Frozen Blueprint v1.1)
+**Mission:** Post-Quantum, AI-Safe, Censorship-Resistant Decentralized Store of Value  
+**Canonical Values:** [`CONSTITUTION.md`](./CONSTITUTION.md)  
+**Incentives & Anti-Slop Policy:** [`INCENTIVES.md`](./INCENTIVES.md)
 
-All autonomous coding agents (Google Antigravity, Builder Agents, Red-Team Fuzzer Agents) and human contributors operating in this repository MUST follow these rules strictly.
-
----
-
-## 1. Branching & Pull Request Workflow (No Direct Pushes to `main`)
-
-1. **Never push directly to `main`.** All changes must go through a Pull Request and pass CI gates (`G0`–`G4`) plus review sign-off.
-2. **Branch Naming Convention:**
-   * `feat/<crate>` — Rust feature or clean-room protocol implementation (e.g., `feat/accumulator`, `feat/erasure-gossip`).
-   * `proof/<module>` — Lean 4 proof terms and lemmas in `*Proofs.lean` or `CoreLemmas/` (e.g., `proof/utxo-accumulator-spec`).
-   * `fix/<scope>` — Bug fixes, benchmark regressions, or Red-Team counter-patches.
-   * `docs/<topic>` — Documentation, agent discovery manifests, or business plan updates.
-   * `chore/<scope>` — CI/CD workflows, tooling, or workspace configuration.
-3. **Conventional Commits Required:**
-   * Prefix every commit message with one of: `feat:`, `fix:`, `proof:`, `docs:`, `chore:` (optional scope allowed, e.g., `feat(pow): ...`, `proof(dispute-lane): ...`).
+All autonomous coding agents (Antigravity, Claude Code, Codex, OpenCode, Lean provers) and human contributors operating in this repository MUST follow these rules.
 
 ---
 
-## 2. Pre-PR Local Verification Mandate
+## 1. Branching, Issues & Pull Request Workflow
 
-Before opening a Pull Request or marking a draft PR ready for review, agents MUST execute and verify:
+1. **Never push directly to `main`.** All changes must go through a Pull Request and pass CI gates (`G0`–`G3`) plus maintainer review.
+2. **Pre-Accepted Issues & RFCs Only:** Every PR must link to an open GitHub Issue or an open RFC under [`rfcs/`](./rfcs/README.md). Unsolicited drive-by PRs are closed without review.
+3. **Branch Naming Convention:**
+   - `rfc/<number>-<slug>` — Design RFC proposals or formal critiques (e.g., `rfc/002-sha3-pow`).
+   - `proof/<module>` — Lean 4 proofs in `*Proofs.lean` or `CoreLemmas/` (e.g., `proof/monetary-invariants`).
+   - `feat/<crate>` — Rust prototypes, benchmarks, or accepted crate implementations.
+   - `redteam/<scope>` — Executable Red-Team counterexamples or fuzz reproductions.
+   - `fix/<scope>`, `docs/<topic>`, `chore/<scope>` — Bug fixes, documentation, or CI updates.
+4. **Conventional Commits Required:** Prefix commits with `feat:`, `fix:`, `proof:`, `rfc:`, `redteam:`, `docs:`, or `chore:`.
+5. **Mandatory AI Disclosure:** Include an `Assisted-by: <agent/model>` note in the PR description or commit trailer whenever AI tools assisted with the contribution.
+
+---
+
+## 2. CI-First Pre-PR Verification Mandate
+
+Maintainers do not review PRs with failing CI. Before opening a PR or marking it ready for review, verify locally:
 
 1. **Gate G0 — Permissive License Audit:**
    ```bash
    cargo deny check licenses
    ```
-   Only licenses explicitly listed in [`deny.toml`](./deny.toml) (`MIT`, `Apache-2.0`, `ISC`, `BSD-2-Clause`, `BSD-3-Clause`, `Zlib`, `Unicode-3.0`) are permitted. Copyleft patterns must be clean-room re-implemented from behavioral specs.
+   Only licenses listed in [`deny.toml`](./deny.toml) (`MIT`, `Apache-2.0`, `ISC`, `BSD-2-Clause`, `BSD-3-Clause`, `Zlib`, `Unicode-3.0`) are permitted.
 2. **Gate G3 — Rust Workspace Tests:**
    ```bash
-   cargo test --workspace
+   cargo test --workspace --locked
    ```
-   100% pass rate with zero panics, arithmetic overflows, or trait contract violations.
 3. **Gate G2 — Lean 4 Kernel Build & Axiom Verification:**
    For every modified or affected Lake package under `lean/`:
    ```bash
    lake build && lake exe axioms
    ```
-   Every verified theorem must compile cleanly with **zero** `sorry` / `sorryAx`, **zero** custom `axiom` declarations, and transitive axioms strictly within `{propext, Classical.choice, Quot.sound}`.
+   Zero `sorry` / `sorryAx`, zero custom `axiom` declarations, and transitive axioms strictly within `{propext, Classical.choice, Quot.sound}`.
 
 ---
 
-## 3. Immutable Spec-Lock & Governance Constraints
+## 3. Immutable Governance & Spec-Lock Constraints
 
-1. **Frozen `*Spec.lean` Files:** Never modify, weaken, or delete theorem signatures, structures, or definitions in `*Spec.lean` files without explicit human maintainer approval. Agents may only supply proof terms and tactics in `*Proofs.lean` or helper lemmas in `lean/CoreLemmas/`.
-2. **Frozen Rust Trait Contracts:** Do not alter the frozen trait signatures defined in [`genesis_spec.md`](./genesis_spec.md) Section 3 (`ShieldedAccumulator`, `EpochStarkVerifier`, `MemoryBoundPow`, `ErasureGossip`) without explicit human maintainer approval.
-3. **Frozen `deny.toml`:** Never weaken [`deny.toml`](./deny.toml) or add license exceptions without explicit human maintainer approval.
-4. **Zero Secrets / Credentials:** Never commit API keys, private keys, seed phrases, RPC tokens, or environment credentials to any branch.
-
----
-
-## 4. Multi-Account Review & Adversarial Swarm Protocol
-
-* Pull Requests remain subject to multi-account human maintainer review during prelaunch scaffolding and the **48-hour Red-Team Challenge Window (Gate G5)** for bounty-eligible protocol submissions.
-* When asked to iterate on PR feedback, read all inline review comments on the target PR, apply minimal targeted commits on the existing PR branch, re-run verification gates, and push cleanly.
+1. **Frozen `CONSTITUTION.md` and `deny.toml`:** Never weaken [`CONSTITUTION.md`](./CONSTITUTION.md) or [`deny.toml`](./deny.toml) without explicit human maintainer approval.
+2. **Spec-Lock (`*Spec.lean`):** Never weaken or delete theorem statements in `*Spec.lean` files to make a proof pass. Supply proof terms in `*Proofs.lean` or helper lemmas in `lean/CoreLemmas/`.
+3. **Executable Red-Team Only:** Red-Team submissions must include a runnable failing test, fuzz input, benchmark, or Lean counterexample—never prose-only vulnerability claims.
+4. **Zero Secrets:** Never commit API keys, private keys, seed phrases, RPC tokens, or credentials.

@@ -1,4 +1,0 @@
-import UtxoAccumulatorSpec
-
-#print axioms UtxoAccumulator.conservation_of_value_per_epoch
-#print axioms UtxoAccumulator.no_double_spend_via_nullifier

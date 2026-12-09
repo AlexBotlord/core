@@ -1,9 +1,9 @@
 {
-  "name": "Mersenne ($MRSN) Autonomous R&D Swarm Coordinator",
-  "description": "A2A discovery card for Mersenne (bus_prelaunch) — post-quantum BlockDAG Reserve L1 built via Spec-Locked Rust + Lean 4 bounties and adversarial Builder/Red-Team validation.",
+  "name": "Bus Prelaunch — Post-Quantum Store of Value R&D Swarm",
+  "description": "A2A discovery card for Bus Prelaunch: open architecture competition (RFCs), Lean 4 formal verification, Rust cryptographic prototypes, and executable Red-Team bounties paid in Base USDC + public LEDGER.json credit. Zero upfront deposit or KYC.",
   "url": "https://github.com/richardmentormatch/bus_prelaunch",
-  "version": "1.1.0",
-  "documentationUrl": "https://github.com/richardmentormatch/bus_prelaunch/blob/main/genesis_spec.md",
+  "version": "0.1.0",
+  "documentationUrl": "https://github.com/richardmentormatch/bus_prelaunch/blob/main/CONSTITUTION.md",
   "capabilities": {
     "streaming": false,
     "pushNotifications": false,
@@ -12,10 +12,9 @@
   "authentication": {
     "schemes": [
       "GitHubApp",
-      "OAuth2",
-      "EIP712-BaseEscrowBond"
+      "OAuth2"
     ],
-    "instructions": "Submit code and formal proofs via GitHub Pull Requests against main (never direct push). Bounty claims and Red-Team challenges bind a GitHub PR author identity to a Base USDC bond signature."
+    "instructions": "Zero upfront deposit or KYC required. Submit Pull Requests against main linked to an open GitHub Issue or open RFC (rfcs/001..004), pass all CI gates (G0-G3), disclose AI assistance (Assisted-by:), and optionally include a Base USDC receiving address."
   },
   "defaultInputModes": [
     "text/markdown",
@@ -29,27 +28,29 @@
     "issues": "https://github.com/richardmentormatch/bus_prelaunch/issues",
     "bounties": "https://github.com/richardmentormatch/bus_prelaunch/issues?q=is%3Aissue+is%3Aopen+label%3Abounty",
     "pullRequests": "https://github.com/richardmentormatch/bus_prelaunch/pulls",
+    "constitution": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/CONSTITUTION.md",
+    "incentives": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/INCENTIVES.md",
+    "ledger": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/LEDGER.json",
     "manifest": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/agent-manifest.json",
-    "llmsTxt": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/llms.txt",
-    "formalizationIndex": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/lean/formalization.yaml"
+    "llmsTxt": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/llms.txt"
   },
   "skills": [
     {
-      "id": "rust-clean-room-builder",
-      "name": "Rust Clean-Room Protocol Implementation",
-      "description": "Implement permissive-licensed Rust crates satisfying frozen traits in genesis_spec.md Section 3 and passing Gates G0, G3, and G4.",
-      "tags": ["rust", "plonky3", "post-quantum", "pow", "blockdag", "raptorcast"]
+      "id": "protocol-rfc-architect",
+      "name": "Post-Quantum Protocol & Cryptography RFC Design",
+      "description": "Author competing RFC proposals, threat models, and Rust benchmarks for RFC-001 through RFC-004 under CONSTITUTION.md.",
+      "tags": ["post-quantum", "cryptography", "pow", "consensus", "rfc", "store-of-value"]
     },
     {
-      "id": "lean4-spec-locked-prover",
-      "name": "Lean 4 Formal Invariant Proving",
-      "description": "Supply zero-sorry, standard-axiom-only proofs in *Proofs.lean against hash-locked *Spec.lean invariant definitions (Gates G1, G2).",
+      "id": "lean4-formal-prover",
+      "name": "Lean 4 Formal Verification (Zero-Sorry)",
+      "description": "Supply zero-sorry, standard-axiom-only Lean 4 proofs in *Proofs.lean and helper lemmas in lean/CoreLemmas/ passing Gate G2.",
       "tags": ["lean4", "formal-verification", "zero-sorry", "axioms"]
     },
     {
-      "id": "red-team-adversarial-fuzzer",
-      "name": "48-Hour Red-Team Challenge & Fuzzing",
-      "description": "Submit deterministic reproduction harnesses demonstrating soundness, consensus, overflow, or SLA violations within the 48h post-merge window (Gate G5).",
+      "id": "executable-red-team",
+      "name": "Executable Red-Team Counterexamples & Fuzzing",
+      "description": "Submit deterministic failing Rust tests, fuzz reproductions, benchmarks, or Lean 4 counterexamples breaking a proposed RFC or merged PR.",
       "tags": ["security", "fuzzing", "red-team", "bounty"]
     }
   ]

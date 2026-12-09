@@ -4,4 +4,4 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Frozen primitive types, protocol constants, and error definitions for Mersenne L1 (genesis_spec.md Section 3)"
+description = "Architecture-neutral primitive types for Phase 0 RFC prototypes and benchmarks"

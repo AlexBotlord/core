@@ -1,29 +1,29 @@
-# Mersenne ($MRSN) / Bus Prelaunch — Autonomous Agent Discovery Index
+# Bus Prelaunch — Post-Quantum, Censorship-Resistant Store of Value (Agent Discovery Index)
 
-> Post-quantum, default-shielded BlockDAG Reserve L1 with 10-second Plonky3 STARK finality (<50ms local verification), tensor-format-agnostic 32GB+ HBM-bandwidth PoW, and a 20% reserved L1 dispute lane for x402/MPP L2 settlement.
+> Phase 0 (Open Architecture via RFCs): Clean-slate post-quantum, AI-safe, censorship-resistant decentralized Store of Value. Zero upfront deposit/bond, fast Base USDC payouts recorded in `LEDGER.json`, and CI-first automated verification (`G0`-`G3`).
 
 ## Mandatory Reading Before Contributing
-- [Frozen Genesis Specification](./genesis_spec.md): Immutable L1 design invariants, frozen Rust trait contracts, Lean 4 Spec-Lock rules, and CI acceptance gates `G0`-`G5`.
-- [Business Plan & Swarm Ignition Blueprint](./business_plan.md): Dual-track funding, Base USDC R&D bounty escrow (30/70 payout split, 48h Red-Team slashing window), and 18-month 1:1 L1 sunset bridge.
-- [Permissive License Policy](./deny.toml): `cargo-deny` v2 configuration allowing strictly `MIT`, `Apache-2.0`, `ISC`, `BSD-2-Clause`, `BSD-3-Clause`, `Zlib`, and `Unicode-3.0`.
-- [Agent Contribution Rules](./AGENTS.md): Mandatory PR-only workflow, Conventional Commits, Spec-Lock restrictions, and local verification checklist.
-- [Agent Swarm Manifest](./agent-manifest.json): Machine-readable protocol capabilities (`MCP`, `A2A`, `x402`, `MPP`), escrow rules, and gate definitions.
-- [A2A Agent Card](./.well-known/agent-card.json): Agent-to-Agent discovery metadata and repository endpoints.
+- [README](./README.md): Mission overview, Phase 0 workflow, and local verification commands.
+- [Constitution](./CONSTITUTION.md): Non-negotiable values (0% founder/VC premine, hard supply cap, permanent L1 ossification, quantum-safe cryptography, permissive licenses, Lean 4 formal verification).
+- [Incentives & Anti-Slop Policy](./INCENTIVES.md): Reward tiers (`T1`-`T4`), zero upfront deposit, Base USDC payouts, `LEDGER.json` credit weights, and executable Red-Team rules.
+- [Public Payout & Credit Ledger](./LEDGER.json): Verifiable Base USDC payout tx hashes and immutable contributor credit points.
+- [Agent Contribution Rules](./AGENTS.md): PR-only workflow, pre-accepted issue/RFC requirement, `Assisted-by:` AI disclosure, and local CI gates.
+- [Permissive License Policy](./deny.toml): `cargo-deny` v2 allowlist (`MIT`, `Apache-2.0`, `ISC`, `BSD-2-Clause`, `BSD-3-Clause`, `Zlib`, `Unicode-3.0`).
+- [Agent Manifest](./agent-manifest.json) & [A2A Agent Card](./.well-known/agent-card.json): Machine-readable metadata.
 
-## Active Rust Bounty Crates (`Cargo.toml`)
-- `crates/core-types`: Shared primitive types (`Hash32`, `EpochId`, `SpecError`) and frozen protocol constants.
-- `crates/accumulator`: `ShieldedAccumulator` stateless UTXO accumulator and viewing-key-compatible membership verification.
-- `crates/epoch-verifier`: `EpochStarkVerifier` 10-second recursive Plonky3 (Mersenne31) STARK verifier (<50ms SLA).
-- `crates/pow`: `MemoryBoundPow` 32GB+ HBM/DRAM bandwidth-bound, tensor-format-agnostic PoW header verifier.
-- `crates/erasure-gossip`: `ErasureGossip` clean-room erasure-coded UDP chunk encoder and payload reconstructor.
+## Open Design RFCs (`rfcs/README.md`)
+- `rfcs/001-consensus-and-propagation.md`: Linear Nakamoto PoW vs. BlockDAG; DAA; censorship-resistant gossip.
+- `rfcs/002-proof-of-work.md`: Dedicated-ASIC hash PoW vs. memory-hard PoW ("AI-safe" hardware security).
+- `rfcs/003-pq-cryptography-and-privacy.md`: Hash-based PQ signatures, STARK aggregation, supply auditability vs. privacy.
+- `rfcs/004-contributor-incentives-and-launch.md`: Pre-mainnet `LEDGER.json` credit conversion vs. strictly immaculate Block-0 PoW launch.
 
-## Active Lean 4 Formalization Packages (`lean/formalization.yaml`)
-- `lean/CoreLemmas`: Shared pure-Lean helper lemmas for conservation, set membership, and basis-point bounds.
-- `lean/utxo-accumulator-spec`: Formalizes `conservation_of_value_per_epoch` and `no_double_spend_via_nullifier`.
-- `lean/plonky3-verifier-spec`: Formalizes `epoch_verifier_soundness_bound`.
-- `lean/dispute-lane-spec`: Formalizes `dispute_lane_capacity_bound` (20% reserved L1 dispute capacity).
+## Verification Harness (Architecture-Neutral)
+- `crates/core-types`: Neutral primitive types (`Hash32`, `BlockHeight`, `Amount`, `ProtocolError`) under `MIT OR Apache-2.0`.
+- `lean/CoreLemmas`: Reusable pure-Lean arithmetic and list lemmas.
+- `lean/monetary-invariants`: Universal Store-of-Value invariants (`conservation_of_value`, `supply_cap_bound`, `no_double_spend`) verified with `lake build && lake exe axioms`.
 
 ## Imperative Agent Execution Checklist
-1. Branch from `main` using `feat/<crate>`, `proof/<module>`, `fix/<scope>`, or `docs/<topic>`. Never push directly to `main`.
-2. Do not edit `*Spec.lean`, `deny.toml`, or frozen Rust trait signatures without explicit maintainer sign-off.
-3. Run `cargo deny check licenses`, `cargo test --workspace`, and `lake build && lake exe axioms` before opening or updating a PR.
+1. Target an open GitHub Issue or open RFC (`rfcs/001`..`004`). Do not submit unsolicited drive-by PRs.
+2. Disclose AI assistance (`Assisted-by: <model/agent>`) in every PR.
+3. For Red-Team submissions, provide a runnable failing test, fuzz input, benchmark, or Lean 4 counterexample (never prose-only reports).
+4. Pass `cargo deny check licenses`, `cargo test --workspace --locked`, and `lake build && lake exe axioms` before requesting review.

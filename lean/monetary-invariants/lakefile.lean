@@ -1,12 +1,12 @@
 import Lake
 open Lake DSL
 
-package «utxo-accumulator-spec»
+package «monetary-invariants»
 
 require CoreLemmas from "../CoreLemmas"
 
 @[default_target]
-lean_lib UtxoAccumulatorSpec
+lean_lib MonetaryInvariants
 
 @[default_target]
 lean_exe axioms where

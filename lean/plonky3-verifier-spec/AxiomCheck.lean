@@ -1,3 +1,0 @@
-import Plonky3VerifierSpec
-
-#print axioms Plonky3Verifier.epoch_verifier_soundness_bound

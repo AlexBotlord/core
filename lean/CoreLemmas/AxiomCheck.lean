@@ -1,5 +1,5 @@
 import CoreLemmas
 
-#print axioms CoreLemmas.sumValues_nil
-#print axioms CoreLemmas.sumValues_cons
-#print axioms CoreLemmas.reserved_bps_le_total
+#print axioms CoreLemmas.sumAmounts_nil
+#print axioms CoreLemmas.sumAmounts_cons
+#print axioms CoreLemmas.sumAmounts_append

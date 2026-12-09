@@ -1,27 +1,53 @@
-//! Frozen core primitive types and error contracts defined in `genesis_spec.md` Section 3.
+//! Architecture-neutral primitive types for Phase 0 RFC prototypes, benchmarks, and Red-Team tests.
+//!
+//! Protocol-specific traits and parameters are intentionally left open until ratified via `rfcs/`.
 
+/// 32-byte cryptographic digest.
 pub type Hash32 = [u8; 32];
-pub type EpochId = u64;
 
-/// Deterministic 10-second epoch duration (`genesis_spec.md` Section 2.2).
-pub const EPOCH_DURATION_SECS: u64 = 10;
+/// Monotonic block height.
+pub type BlockHeight = u64;
 
-/// Strict local verification latency SLA in milliseconds (`genesis_spec.md` Section 1.6 & 2.2).
-pub const MAX_EPOCH_VERIFY_MS: u64 = 50;
-
-/// Fixed 20% (2,000 bps) L1 block capacity reserved for L2 state-channel disputes (`genesis_spec.md` Section 2.3).
-pub const DISPUTE_LANE_RESERVED_BPS: u16 = 2_000;
-
-/// Minimum 32 GiB HBM/DRAM working-set footprint for PoW (`genesis_spec.md` Section 1.5).
-pub const MIN_POW_WORKING_SET_BYTES: u64 = 32 * 1024 * 1024 * 1024;
+/// Atomic base-unit monetary amount.
+pub type Amount = u64;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SpecError {
-    VerificationTimeout,
-    InvalidStarkProof,
-    InvalidAccumulatorWitness,
-    DisputeLaneOverflow,
-    LicenseViolation,
+pub enum ProtocolError {
+    SupplyCapExceeded,
+    ConservationViolation,
+    DoubleSpendDetected,
+    InvalidProof,
+    InvalidSignature,
+    ArithmeticOverflow,
+}
+
+/// Checked value-conservation helper (`sum(outputs) == sum(inputs) + subsidy`).
+pub fn verify_value_conservation(
+    inputs: &[Amount],
+    subsidy: Amount,
+    outputs: &[Amount],
+) -> Result<Amount, ProtocolError> {
+    let mut input_total: Amount = 0;
+    for &amt in inputs {
+        input_total = input_total
+            .checked_add(amt)
+            .ok_or(ProtocolError::ArithmeticOverflow)?;
+    }
+    let expected_total = input_total
+        .checked_add(subsidy)
+        .ok_or(ProtocolError::ArithmeticOverflow)?;
+
+    let mut output_total: Amount = 0;
+    for &amt in outputs {
+        output_total = output_total
+            .checked_add(amt)
+            .ok_or(ProtocolError::ArithmeticOverflow)?;
+    }
+
+    if output_total != expected_total {
+        return Err(ProtocolError::ConservationViolation);
+    }
+    Ok(output_total)
 }
 
 #[cfg(test)]
@@ -29,18 +55,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn frozen_constants_match_genesis_spec() {
-        assert_eq!(core::mem::size_of::<Hash32>(), 32);
-        assert_eq!(EPOCH_DURATION_SECS, 10);
-        assert_eq!(MAX_EPOCH_VERIFY_MS, 50);
-        assert_eq!(DISPUTE_LANE_RESERVED_BPS, 2_000);
-        assert_eq!(MIN_POW_WORKING_SET_BYTES, 34_359_738_368);
+    fn value_conservation_accepts_balanced_transition() {
+        assert_eq!(verify_value_conservation(&[100, 50], 25, &[120, 55]), Ok(175));
     }
 
     #[test]
-    fn spec_error_variants_eq_and_clone() {
-        let err = SpecError::VerificationTimeout;
-        assert_eq!(err.clone(), SpecError::VerificationTimeout);
-        assert_ne!(err, SpecError::InvalidStarkProof);
+    fn value_conservation_rejects_inflation() {
+        assert_eq!(
+            verify_value_conservation(&[100], 10, &[111]),
+            Err(ProtocolError::ConservationViolation)
+        );
+    }
+
+    #[test]
+    fn value_conservation_rejects_overflow() {
+        assert_eq!(
+            verify_value_conservation(&[u64::MAX], 1, &[0]),
+            Err(ProtocolError::ArithmeticOverflow)
+        );
     }
 }

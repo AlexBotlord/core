@@ -1,0 +1,24 @@
+# Open Design RFCs (Phase 0 — Architecture Competition)
+
+All technical architecture decisions for our post-quantum Store of Value L1 are intentionally **open** and decided through rigorous, adversarially Red-Teamed RFCs rather than premature lock-in.
+
+All proposals MUST comply with [`CONSTITUTION.md`](../CONSTITUTION.md) and [`INCENTIVES.md`](../INCENTIVES.md).
+
+---
+
+## Active Open RFCs
+
+| RFC | Topic | Status | Reward Tier |
+| --- | --- | --- | --- |
+| [`RFC-001`](./001-consensus-and-propagation.md) | Consensus Topology & Block Propagation | Open for Proposals | T2 / T3 / T4 |
+| [`RFC-002`](./002-proof-of-work.md) | Proof of Work & "AI-Safe" Hardware Security | Open for Proposals | T2 / T3 / T4 |
+| [`RFC-003`](./003-pq-cryptography-and-privacy.md) | Post-Quantum Signatures, Supply Auditability & Privacy | Open for Proposals | T2 / T3 / T4 |
+| [`RFC-004`](./004-contributor-incentives-and-launch.md) | Pre-Mainnet Contributor Upside & Fair-Launch Mechanism | Open for Proposals | T2 / T3 / T4 |
+
+---
+
+## How to Submit or Red-Team an RFC
+
+1. **Submit a Competing Proposal:** Copy [`TEMPLATE.md`](./TEMPLATE.md) to `rfcs/proposals/<rfc-number>-<your-slug>.md`, open a PR against `main`, include any supporting Rust benchmarks or Lean 4 threat models, and disclose AI assistance (`Assisted-by:`).
+2. **Submit an Executable Red-Team Critique:** Open a PR or linked issue against an active proposal demonstrating a concrete attack, benchmark failure, or formal Lean 4 counterexample.
+3. **Ratification:** A proposal is ratified once it survives Red-Team review, satisfies [`CONSTITUTION.md`](../CONSTITUTION.md), and receives maintainer sign-off. Ratified RFCs define the frozen Rust traits and `*Spec.lean` theorem headers for Phase 1 implementation bounties.

@@ -1,4 +1,4 @@
-import UtxoAccumulatorSpec
+import MonetaryInvariants
 
 def isAllowedAxiom (ax : String) : Bool :=
   ax == "propext" || ax == "Classical.choice" || ax == "Quot.sound"
@@ -30,4 +30,4 @@ def main : IO Unit := do
   if !bad.isEmpty then
     IO.eprintln s!"Non-standard axioms detected: {bad}\nFull output:\n{combined}"
     IO.Process.exit 1
-  IO.println s!"Gate G2 axiom check passed for utxo-accumulator-spec:\n{out.stdout}"
+  IO.println s!"Gate G2 axiom check passed for monetary-invariants:\n{out.stdout}"

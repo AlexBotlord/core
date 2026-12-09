@@ -1,43 +1,55 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "project": {
-    "name": "Mersenne",
-    "ticker": "$MRSN",
-    "working_identity": "bus_prelaunch",
+    "name": "Bus Prelaunch",
+    "purpose": "Post-quantum, AI-safe, censorship-resistant decentralized Store of Value",
+    "phase": "phase-0-open-architecture",
     "repository": "https://github.com/richardmentormatch/bus_prelaunch",
-    "spec_version": "v1.1-2027-hardened",
+    "constitution": "CONSTITUTION.md",
     "core_language": "Rust",
     "formal_verification": "Lean 4"
   },
   "supported_protocols": [
     "MCP",
-    "A2A",
-    "x402",
-    "MPP"
+    "A2A"
   ],
-  "escrow_parameters": {
-    "settlement_network": "Base",
+  "incentive_policy": {
+    "policy_file": "INCENTIVES.md",
+    "public_ledger_file": "LEDGER.json",
+    "settlement_network": "base-mainnet",
     "settlement_asset": "USDC",
-    "fee_routing_creator_share_bps": 450,
-    "initial_ignition_budget_usd": 4500,
-    "expandable_budget_cap_usd": 25000,
-    "require_builder_bond": true,
-    "payout_split": {
-      "atomic_ci_pass_percent": 30,
-      "deferred_genesis_jackpot_percent": 70
-    },
-    "red_team_challenge_window_hours": 48,
-    "genesis_jackpot_testnet_survival_days": 30,
-    "sunset_bridge_max_months": 18,
-    "sunset_bridge_ratio": "1:1"
-  },
-  "protocol_parameters": {
-    "blockdag_target_bps_range": [1, 2],
-    "epoch_duration_seconds": 10,
-    "max_local_verify_ms": 50,
-    "reserved_l2_dispute_lane_bps": 2000,
-    "min_pow_working_set_gb": 32,
-    "stark_prime_field": "Mersenne31"
+    "require_upfront_deposit_or_bond": false,
+    "require_kyc": false,
+    "require_pre_accepted_issue_or_rfc": true,
+    "require_ai_disclosure": true,
+    "executable_red_team_only": true,
+    "phase_0_seed_budget_usd": 4500,
+    "reward_tiers": [
+      {
+        "tier": "T1",
+        "name": "Starter / Mechanical",
+        "usdc_range": [50, 150],
+        "credit_points_range": [10, 30]
+      },
+      {
+        "tier": "T2",
+        "name": "Formal Spec / Prototype / Benchmark",
+        "usdc_range": [150, 400],
+        "credit_points_range": [40, 100]
+      },
+      {
+        "tier": "T3",
+        "name": "Ratified Design RFC",
+        "usdc_range": [300, 600],
+        "credit_points_range": [100, 250]
+      },
+      {
+        "tier": "T4",
+        "name": "Executable Red-Team Break",
+        "usdc_range": [200, 1000],
+        "credit_points_range": [75, 300]
+      }
+    ]
   },
   "license_policy": {
     "config_file": "deny.toml",
@@ -61,13 +73,13 @@
     },
     {
       "id": "G1",
-      "name": "Spec Integrity",
-      "description": "SHA-256 lock on frozen *Spec.lean headers, deny.toml, and Section 3 Rust trait signatures",
+      "name": "Constitution & Spec-Lock Integrity",
+      "description": "No unauthorized weakening of CONSTITUTION.md, deny.toml, or locked *Spec.lean headers",
       "blocking": true
     },
     {
       "id": "G2",
-      "name": "Lean 4 Kernel & Axioms",
+      "name": "Lean 4 Kernel & Standard Axioms",
       "command": "lake build && lake exe axioms",
       "allowed_axioms": [
         "propext",
@@ -79,38 +91,15 @@
     },
     {
       "id": "G3",
-      "name": "Rust Unit & Property Tests",
-      "command": "cargo test --workspace",
-      "blocking": true
-    },
-    {
-      "id": "G4",
-      "name": "50ms Verification SLA",
-      "max_p99_ms": 50,
-      "target_fn": "EpochStarkVerifier::verify_epoch_proof",
-      "blocking": true
-    },
-    {
-      "id": "G5",
-      "name": "Red-Team Challenge Window",
-      "window_hours": 48,
-      "genesis_testnet_days": 30,
+      "name": "Rust Workspace Tests",
+      "command": "cargo test --workspace --locked",
       "blocking": true
     }
   ],
-  "bounty_targets": {
-    "rust_crates": [
-      "crates/core-types",
-      "crates/accumulator",
-      "crates/epoch-verifier",
-      "crates/pow",
-      "crates/erasure-gossip"
-    ],
-    "lean_packages": [
-      "lean/CoreLemmas",
-      "lean/utxo-accumulator-spec",
-      "lean/plonky3-verifier-spec",
-      "lean/dispute-lane-spec"
-    ]
-  }
+  "open_rfcs": [
+    "rfcs/001-consensus-and-propagation.md",
+    "rfcs/002-proof-of-work.md",
+    "rfcs/003-pq-cryptography-and-privacy.md",
+    "rfcs/004-contributor-incentives-and-launch.md"
+  ]
 }

@@ -1,25 +1,28 @@
 ## Summary of Changes
 
-<!-- Provide a concise summary of what this PR implements, proves, or updates, referencing relevant sections of genesis_spec.md. -->
+- **Linked Issue or Open RFC (Required):** Closes / Addresses `#...` or `RFC-00X`
+- **Reward Tier Claimed:** `T1` / `T2` / `T3` / `T4` / `None`
+- **Assisted-by (Required AI Disclosure):** `None` or `<Model / Agent Name>`
+- **Base USDC Payout Address (Optional, or `credit-only`):** `0x...`
 
-- **Scope / Crate / Lean Package:** 
-- **Motivation & Behavioral Spec Reference:** 
-
----
-
-## Deterministic Acceptance Gate Checklist (`G0`–`G5`)
-
-- [ ] **G0 — License Audit:** `cargo deny check licenses` passes against frozen `deny.toml` (zero non-permissive or unattributed dependencies; zero copyleft code).
-- [ ] **G1 — Spec Integrity:** Zero unauthorized modifications to frozen `*Spec.lean` theorem headers, `deny.toml`, or Section 3 Rust trait signatures (`ShieldedAccumulator`, `EpochStarkVerifier`, `MemoryBoundPow`, `ErasureGossip`).
-- [ ] **G2 — Lean 4 Kernel & Axioms:** `lake build` and `lake exe axioms` succeed across affected `lean/` packages with zero `sorry` / `sorryAx` and transitive axioms strictly within `{propext, Classical.choice, Quot.sound}`.
-- [ ] **G3 — Rust Unit & Property Tests:** `cargo test --workspace` passes 100% with zero panics, overflows, or invariant violations.
-- [ ] **G4 — 50ms Verification SLA:** `verify_epoch_proof` meets `< 50ms` median and P99 local verification budget (or N/A for non-verifier changes).
-- [ ] **G5 — Red-Team Readiness:** Adversarial edge cases, malformed inputs, and overflow boundaries are covered for the 48-hour Red-Team challenge window.
+<!-- Concise summary of what this PR proposes, proves, benchmarks, or fixes. -->
 
 ---
 
-## Multi-Account Review Sign-Off
+## Anti-Slop & Verification Gate Checklist
 
-- [ ] **Primary Maintainer Account Review:** (`@richardmentormatch` / Account 1)
-- [ ] **Secondary Reviewer Account Sign-Off:** (Account 2)
-- [ ] **Spec-Lock Override Approval (Required ONLY if touching `*Spec.lean`, `genesis_spec.md`, or `deny.toml`):** Explicit maintainer sign-off recorded in PR comments.
+- [ ] **Pre-Accepted Scope:** Targets an open GitHub Issue or open RFC under `rfcs/` (not a drive-by PR).
+- [ ] **Human Operator Comprehension:** I have reviewed every line of this diff and can defend the cryptographic/engineering trade-offs in review comments.
+- [ ] **Executable Red-Team Evidence (if Tier T4):** Includes a runnable failing test, fuzz input, benchmark, or Lean 4 counterexample (not prose-only).
+- [ ] **G0 — License Audit:** `cargo deny check licenses` passes against `deny.toml`.
+- [ ] **G1 — Constitution & Spec-Lock:** No unauthorized weakening of `CONSTITUTION.md`, `deny.toml`, or locked `*Spec.lean` statements.
+- [ ] **G2 — Lean 4 Kernel & Axioms:** `lake build && lake exe axioms` passes with zero `sorry` / `sorryAx` and standard axioms only.
+- [ ] **G3 — Rust Tests:** `cargo test --workspace --locked` passes 100%.
+
+---
+
+## Maintainer Review & Ledger Sign-Off
+
+- [ ] **Primary Maintainer Review:** (`@richardmentormatch`)
+- [ ] **Secondary Reviewer Sign-Off:** (Account 2 / Domain Reviewer)
+- [ ] **Ledger & Payout Recorded:** Entry appended to `LEDGER.json` (if bounty/credit eligible)
