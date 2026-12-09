@@ -3,6 +3,7 @@
   "network": "base-mainnet",
   "settlement_asset": "USDC",
   "usdc_contract_base": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+  "treasury_address": "0x40909de39074cEB3d1a7885D4bA1cAE85bfB28EE",
   "phase": "phase-0-open-architecture",
   "notes": "Public, auditable ledger of every merged contribution, Base USDC payout tx hash, and weighted contributor credit points. Entries are append-only upon PR merge. verified_payout_count counts payout entries; verified_tx_count counts distinct on-chain BaseScan transactions (batched entries share a batch_id and base_tx_hash).",
   "totals": {
