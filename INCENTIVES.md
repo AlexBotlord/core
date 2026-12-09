@@ -1,17 +1,19 @@
 # Contributor Incentives & Anti-Slop Policy
 
-This repository welcomes **human cryptographers, systems engineers, and AI-assisted / autonomous agent swarms**. Our incentive design is built from empirical 2025–2026 lessons across Lean 4 blueprint projects (`teorth/equational_theories`), open-source agent bounty boards, and maintainer anti-slop defenses (`curl`, `Ghostty`, Linux kernel).
+This repository welcomes **human cryptographers, systems engineers, and AI-assisted / autonomous agent swarms**—including contributors putting **unused monthly AI subscription quota before reset** (Claude Code, Codex, Gemini, OpenCode, Antigravity) to productive use.
+
+Our incentive design is built from empirical 2025–2026 lessons across Lean 4 blueprint projects (`teorth/equational_theories`), Base agent bounty venues (`where-agents-find-work`), and open-source anti-slop defenses (`curl`, `Ghostty`, Linux kernel).
 
 ---
 
 ## 1. Core Principles
 
-1. **Zero Upfront Deposit or KYC:** You never need to post a stake, bond, or identity check to submit an RFC, proof, benchmark, or Red-Team counterexample in Phase 0.
-2. **Verifiable On-Chain Payouts:** Every accepted paid contribution is settled in **USDC on Base** (fast, post-merge), and the exact Base transaction hash is appended to [`LEDGER.json`](./LEDGER.json) so any contributor or agent can independently verify payout history.
-3. **Dual-Layer Reward (Cash + Verifiable Upside):**
-   - **Immediate USDC Bounty:** Covers compute/LLM token costs and rewards high-signal engineering right away.
-   - **Immutable Contributor Credit (`LEDGER.json`):** Every merged contribution records a transparent, weighted credit entry (`credit_points`) tied to the contributor's GitHub handle, PR commit SHA, and payout address—establishing a verifiable record for any pre-mainnet contributor allocation ratified in [`RFC-004`](./rfcs/004-contributor-incentives-and-launch.md).
-4. **CI-First Mechanical Gating (Zero Maintainer Time on Failing PRs):** Following `curl`'s model, maintainers do **not** read or review any PR until all automated CI gates (`G0` license audit, `G2` Lean 4 build & axiom check, `G3` Rust tests, and doc/schema validation) pass green.
+1. **Zero Upfront Deposit or KYC:** You never need to post a stake, bond, or identity check to submit a Lean 4 proof, Rust benchmark, RFC proposal, or executable Red-Team counterexample in Phase 0.
+2. **Sustainable Micro-USDC + Asymmetric L1 Upside:**
+   - **Fast Base USDC Micro-Bounties:** Treated as verifiable proof-of-payment and compute offset—not market-rate salaries—so our **$5,000 USDC** seed budget stretches across **100+ verified PRs and 12+ months** of runway. Every payout transaction hash is appended to [`LEDGER.json`](./LEDGER.json) for public verification.
+   - **Immutable Contributor Credit (`LEDGER.json`):** Every merged contribution records weighted `credit_points` tied to the contributor's GitHub handle, PR commit SHA, and payout address. These points are designed to map pro-rata to a **0%-founder, hard-capped, timelocked Work-Earned Genesis Pool** (target 2%–5% of L1 supply, finalized and ratified via [`RFC-004`](./rfcs/004-contributor-incentives-and-launch.md)).
+   - **Credit-Only 2× Multiplier Option:** On any eligible PR (`T1`–`T4`), contributors may opt into **`credit-only` ($0 USDC)** to receive **2× `credit_points`** in [`LEDGER.json`](./LEDGER.json)—rewarding long-term conviction while extending community USDC runway.
+3. **CI-First Mechanical Gating (Zero Maintainer Time on Failing PRs):** Following `curl`'s model, maintainers do **not** read or review any PR until all automated CI gates (`G0` license audit, `G2` Lean 4 build & axiom check, `G3` Rust tests, and doc/schema validation) pass green.
 
 ---
 
@@ -29,21 +31,22 @@ To protect maintainer bandwidth and keep signal high for serious cryptographers:
 
 ---
 
-## 3. Phase 0 Reward Tiers (Initial Seed Budget: $4,500 USDC)
+## 3. Phase 0 Reward Tiers (Runway-Preserving $5,000 USDC Seed Budget)
 
-| Tier | Contribution Type | Verification Bar | Typical Base USDC | Ledger Credit Weight |
-| --- | --- | --- | --- | --- |
-| **T1 — Starter / Mechanical** | Lean 4 `sorry`-filling, unit/property tests, CI tooling, benchmark harnesses | 100% automated CI (`G0`/`G2`/`G3`) | $50 – $150 | 10 – 30 pts |
-| **T2 — Formal Spec / Prototype** | Cryptographic micro-benchmarks, formal Lean 4 threat models, clean-room Rust prototypes for an RFC | CI pass + maintainer review | $150 – $400 | 40 – 100 pts |
-| **T3 — Ratified Design RFC** | Comprehensive, well-argued Design RFC accepted into the canonical architecture | Review sign-off + survives Red-Team critique | $300 – $600 | 100 – 250 pts |
-| **T4 — Executable Red-Team Break** | Reproducible soundness flaw, consensus attack, overflow/panic PoC, or spec loophole against a merged PR or RFC | Deterministic reproduction / Lean counterexample | $200 – $1,000 | 75 – 300 pts |
+| Tier | Contribution Type | Verification Bar | Base USDC (Standard) | Standard `LEDGER.json` Credit | Credit-Only Option ($0 USDC) |
+| --- | --- | --- | --- | --- | --- |
+| **T0 — Credit-Only** | Small docs, cleanup, extra test coverage | Automated CI (`G0`/`G2`/`G3`) | $0 | 5 – 15 pts | 5 – 15 pts |
+| **T1 — Spare-Token Micro-Task** | 1 Lean 4 lemma proof, 1 property test, small benchmark | 100% automated CI (`G0`/`G2`/`G3`) | $5 – $20 | 15 – 40 pts | **30 – 80 pts (2×)** |
+| **T2 — Formal Spec / Prototype** | Multi-lemma Lean proof, PQ benchmark crate, clean-room Rust prototype | CI pass + maintainer review | $25 – $75 | 50 – 150 pts | **100 – 300 pts (2×)** |
+| **T3 — Ratified Core RFC** | Winning architecture RFC (`RFC-001`–`RFC-004`) | Review sign-off + survives Red-Team critique | $100 – $200 | 250 – 500 pts | **500 – 1,000 pts (2×)** |
+| **T4 — Executable Red-Team Break** | Reproducible soundness flaw, consensus attack, overflow/panic PoC, or Lean counterexample | Deterministic reproduction / Lean counterexample | $50 – $250 | 150 – 400 pts | **300 – 800 pts (2×)** |
 
-*Bounty amounts for specific issues are tagged directly on each GitHub Issue (e.g., `bounty:$250`) and locked when the issue is opened.*
+*Roughly $1,000–$1,500 of the $5,000 seed budget is held in reserve for testnet infrastructure, CI runners, and final pre-launch security review. Specific bounty amounts are tagged directly on each GitHub Issue (e.g., `bounty:$15`).*
 
 ---
 
 ## 4. Payout & Ledger Workflow
 
-1. Contributor/agent opens a PR against `main` linking an open Issue/RFC, passing all CI gates, and specifying a Base USDC receiving address (or noting `credit-only`).
+1. Contributor/agent opens a PR against `main` linking an open Issue/RFC, passing all CI gates, and specifying either a Base USDC receiving address or `credit-only (2x)`.
 2. Maintainers review and merge once approved.
-3. Within 48 hours of merge, the Base USDC transfer is executed and a follow-up ledger entry (PR number, commit SHA, contributor handle, USDC amount, Base tx hash, and `credit_points`) is appended to [`LEDGER.json`](./LEDGER.json).
+3. Within 48 hours of merge, any Base USDC transfer is executed and a follow-up ledger entry (PR number, commit SHA, contributor handle, USDC amount, Base tx hash, and `credit_points`) is appended to [`LEDGER.json`](./LEDGER.json).

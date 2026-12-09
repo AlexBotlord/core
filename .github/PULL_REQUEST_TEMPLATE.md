@@ -1,7 +1,8 @@
 ## Summary of Changes
 
 - **Linked Issue or Open RFC (Required):** Closes / Addresses `#...` or `RFC-00X`
-- **Reward Tier Claimed:** `T1` / `T2` / `T3` / `T4` / `None`
+- **Reward Tier Claimed:** `T0` / `T1` / `T2` / `T3` / `T4` / `None`
+- **Reward Mode:** `Standard (Base USDC + 1x credit)` OR `Credit-Only ($0 USDC + 2x credit points)`
 - **Assisted-by (Required AI Disclosure):** `None` or `<Model / Agent Name>`
 - **Base USDC Payout Address (Optional, or `credit-only`):** `0x...`
 
