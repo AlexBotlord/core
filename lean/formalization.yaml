@@ -132,6 +132,10 @@ packages:
         symbol: DomainMerkle.domain_merkle_completeness
         statement_def: DomainMerkle.CompletenessStmt
         status: verified
+      - id: domain_merkle_soundness
+        symbol: DomainMerkle.domain_merkle_soundness
+        statement_def: DomainMerkle.SoundnessStmt
+        status: verified
       - id: domain_merkle_binding
         symbol: DomainMerkle.domain_merkle_binding
         statement_def: DomainMerkle.BindingStmt

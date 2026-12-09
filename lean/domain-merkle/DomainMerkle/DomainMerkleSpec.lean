@@ -107,6 +107,20 @@ def paddedTree (H : UInt8 → List UInt8 → Digest) : (d : Nat) → List (List 
 def CollisionResistant (H : UInt8 → List UInt8 → Digest) : Prop :=
   ∀ (t1 t2 : UInt8) (d1 d2 : List UInt8), H t1 d1 = H t2 d2 → t1 = t2 ∧ d1 = d2
 
+/-- A hash preimage: tag and payload. -/
+abbrev HashInput := UInt8 × List UInt8
+
+/-- Pairwise injectivity form used by the collision extractor. -/
+def HashInjective (H : UInt8 → List UInt8 → Digest) : Prop :=
+  ∀ a b : HashInput, H a.1 a.2 = H b.1 b.2 → a = b
+
+/-- A concrete colliding pair returned by the soundness extractor. -/
+structure CollisionWitness (H : UInt8 → List UInt8 → Digest) where
+  left : HashInput
+  right : HashInput
+  different : left ≠ right
+  collision : H left.1 left.2 = H right.1 right.2
+
 /-- Completeness: the proof built from a tree verifies at every position. -/
 def CompletenessStmt : Prop :=
   ∀ (H : UInt8 → List UInt8 → Digest) (d : Nat) (tree : Tree d) (p : Loc d),
@@ -123,6 +137,15 @@ def BindingStmt : Prop :=
     verifyDigest H leaf1 steps1 (Tree.root H tree) = true →
     verifyDigest H leaf2 steps2 (Tree.root H tree) = true →
     leaf1 = leaf2
+
+/-- Soundness with an explicit collision extractor: an accepted proof either opens
+    the committed leaf bytes, or yields a concrete collision of `H`. -/
+def SoundnessStmt : Prop :=
+  ∀ (H : UInt8 → List UInt8 → Digest) (d : Nat) (tree : Tree d)
+    (leafBytes : Loc d → List UInt8) (p : Loc d) (bytes : List UInt8),
+    (∀ q, Tree.get tree q = leafHash H (leafBytes q)) →
+    verify H bytes (Tree.proof H tree p) (Tree.root H tree) = true →
+    bytes = leafBytes p ∨ Nonempty (CollisionWitness H)
 
 /-- Padding: a real leaf cannot verify at a position whose committed digest is the
     padding sentinel, even if the caller supplies a full-width proof. -/

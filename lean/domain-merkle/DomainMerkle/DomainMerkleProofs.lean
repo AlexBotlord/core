@@ -111,6 +111,57 @@ theorem domain_merkle_binding : BindingStmt := by
   exact foldSteps_binding H hCR steps1 steps2 leaf1 leaf2 (Tree.root H tree)
     hdir hSib h1 h2
 
+theorem collisionResistant_of_injective (H : UInt8 → List UInt8 → Digest)
+    (h : HashInjective H) : CollisionResistant H := by
+  intro t1 t2 d1 d2 heq
+  have hp := h (t1, d1) (t2, d2) heq
+  cases hp
+  exact ⟨rfl, rfl⟩
+
+theorem exists_collision_of_not_injective (H : UInt8 → List UInt8 → Digest)
+    (h : ¬ HashInjective H) :
+    ∃ p : HashInput × HashInput,
+      H p.1.1 p.1.2 = H p.2.1 p.2.2 ∧ p.1 ≠ p.2 := by
+  have h1 : ∃ a : HashInput, ¬ ∀ b : HashInput,
+      H a.1 a.2 = H b.1 b.2 → a = b := Classical.not_forall.mp h
+  let a := Classical.choose h1
+  have ha := Classical.choose_spec h1
+  have h2 : ∃ b : HashInput, ¬ (H a.1 a.2 = H b.1 b.2 → a = b) :=
+    Classical.not_forall.mp ha
+  let b := Classical.choose h2
+  have hb := Classical.choose_spec h2
+  have hpair := Classical.not_imp.mp hb
+  exact ⟨(a, b), hpair.1, hpair.2⟩
+
+/-- Noncomputable collision extractor used by the soundness theorem. -/
+noncomputable def collisionWitnessOfNotInjective (H : UInt8 → List UInt8 → Digest)
+    (h : ¬ HashInjective H) : CollisionWitness H :=
+  let p := Classical.choose (exists_collision_of_not_injective H h)
+  let hp := Classical.choose_spec (exists_collision_of_not_injective H h)
+  { left := p.1
+    right := p.2
+    different := hp.2
+    collision := hp.1 }
+
+/-- Verified Theorem: an accepted proof either opens the committed leaf bytes or
+    yields a concrete collision of `H`. -/
+theorem domain_merkle_soundness : SoundnessStmt := by
+  intro H d tree leafBytes p bytes hLeaves hv
+  by_cases hInj : HashInjective H
+  · left
+    have hCR : CollisionResistant H := collisionResistant_of_injective H hInj
+    unfold verify verifyDigest at hv
+    rw [decide_eq_true_eq] at hv
+    have hProof := fold_proof_root H tree p
+    have hEq : leafHash H bytes = Tree.get tree p :=
+      foldSteps_binding H hCR (Tree.proof H tree p) (Tree.proof H tree p)
+        (leafHash H bytes) (Tree.get tree p) (Tree.root H tree)
+        rfl rfl hv hProof
+    rw [hLeaves p] at hEq
+    exact congrArg Prod.snd (hInj (LEAF_TAG, bytes) (LEAF_TAG, leafBytes p) hEq)
+  · right
+    exact ⟨collisionWitnessOfNotInjective H hInj⟩
+
 /-- Verified Theorem: no real leaf verifies at a padding position. -/
 theorem domain_merkle_padding : PaddingStmt := by
   intro H d tree p bytes hCR hpad
