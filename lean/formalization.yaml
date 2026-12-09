@@ -1,5 +1,5 @@
 schema_version: "2.0"
-project: "bus_prelaunch"
+project: "post-quantum-reserve"
 phase: "phase-0-open-architecture"
 lean_toolchain: "leanprover/lean4:v4.14.0"
 

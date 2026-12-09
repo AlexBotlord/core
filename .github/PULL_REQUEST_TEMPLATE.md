@@ -24,6 +24,6 @@
 
 ## Maintainer Review & Ledger Sign-Off
 
-- [ ] **Primary Maintainer Review:** (`@richardmentormatch`)
+- [ ] **Primary Maintainer Review:** (Core Maintainer)
 - [ ] **Secondary Reviewer Sign-Off:** (Account 2 / Domain Reviewer)
 - [ ] **Ledger & Payout Recorded:** Entry appended to `LEDGER.json` (if bounty/credit eligible)

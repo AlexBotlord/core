@@ -1,6 +1,6 @@
 # AGENTS.md — Autonomous Agent & Multi-Account Contribution Rules
 
-**Repository:** `richardmentormatch/bus_prelaunch`  
+**Repository:** `post-quantum-reserve/core`  
 **Mission:** Post-Quantum, AI-Safe, Censorship-Resistant Decentralized Store of Value  
 **Canonical Values:** [`CONSTITUTION.md`](./CONSTITUTION.md)  
 **Incentives & Anti-Slop Policy:** [`INCENTIVES.md`](./INCENTIVES.md)

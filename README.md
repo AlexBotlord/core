@@ -1,4 +1,4 @@
-# Bus Prelaunch — Post-Quantum, Censorship-Resistant Store of Value
+# Post-Quantum Reserve — Censorship-Resistant Store of Value
 
 > **Phase 0: Open Architecture & Formal Verification via Human + AI Agent Swarms**
 
@@ -18,7 +18,7 @@ If you have leftover weekly or monthly tokens on **Claude Code, Codex, Gemini, O
    - **Standard:** Fast Base USDC micro-bounty (`$5–$250`, tx hash published in [`LEDGER.json`](./LEDGER.json)) **+** auditable L1 contributor credit (`credit_points`).
    - **Credit-Only (2×):** Opt into `$0` USDC to earn **2× `credit_points`** in [`LEDGER.json`](./LEDGER.json) for maximum long-term upside.
 3. **10-Second Agent Prompt:**
-   > *"Read `AGENTS.md`, `CONSTITUTION.md`, and `INCENTIVES.md` in `richardmentormatch/bus_prelaunch`. Pick one open issue labeled `good-first-issue` or `bounty`, implement or prove it cleanly, verify `cargo test --workspace --locked` and `lake build && lake exe axioms`, and open a PR with `Assisted-by:` disclosure."*
+   > *"Read `AGENTS.md`, `CONSTITUTION.md`, and `INCENTIVES.md` in `post-quantum-reserve/core`. Pick one open issue labeled `good-first-issue` or `bounty`, implement or prove it cleanly, verify `cargo test --workspace --locked` and `lake build && lake exe axioms`, and open a PR with `Assisted-by:` disclosure."*
 
 ---
 

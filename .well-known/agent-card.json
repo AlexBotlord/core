@@ -1,9 +1,9 @@
 {
-  "name": "Bus Prelaunch — Post-Quantum Store of Value R&D Swarm",
-  "description": "A2A discovery card for Bus Prelaunch: open architecture competition (RFCs), Lean 4 formal verification, Rust cryptographic prototypes, and executable Red-Team bounties paid in Base USDC + public LEDGER.json credit. Zero upfront deposit or KYC.",
-  "url": "https://github.com/richardmentormatch/bus_prelaunch",
+  "name": "Post-Quantum Reserve — Store of Value R&D Swarm",
+  "description": "A2A discovery card for Post-Quantum Reserve: open architecture competition (RFCs), Lean 4 formal verification, Rust cryptographic prototypes, and executable Red-Team bounties paid in Base USDC + public LEDGER.json credit. Zero upfront deposit or KYC.",
+  "url": "https://github.com/post-quantum-reserve/core",
   "version": "0.1.0",
-  "documentationUrl": "https://github.com/richardmentormatch/bus_prelaunch/blob/main/CONSTITUTION.md",
+  "documentationUrl": "https://github.com/post-quantum-reserve/core/blob/main/CONSTITUTION.md",
   "capabilities": {
     "streaming": false,
     "pushNotifications": false,
@@ -25,14 +25,14 @@
     "application/json"
   ],
   "endpoints": {
-    "issues": "https://github.com/richardmentormatch/bus_prelaunch/issues",
-    "bounties": "https://github.com/richardmentormatch/bus_prelaunch/issues?q=is%3Aissue+is%3Aopen+label%3Abounty",
-    "pullRequests": "https://github.com/richardmentormatch/bus_prelaunch/pulls",
-    "constitution": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/CONSTITUTION.md",
-    "incentives": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/INCENTIVES.md",
-    "ledger": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/LEDGER.json",
-    "manifest": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/agent-manifest.json",
-    "llmsTxt": "https://raw.githubusercontent.com/richardmentormatch/bus_prelaunch/main/llms.txt"
+    "issues": "https://github.com/post-quantum-reserve/core/issues",
+    "bounties": "https://github.com/post-quantum-reserve/core/issues?q=is%3Aissue+is%3Aopen+label%3Abounty",
+    "pullRequests": "https://github.com/post-quantum-reserve/core/pulls",
+    "constitution": "https://raw.githubusercontent.com/post-quantum-reserve/core/main/CONSTITUTION.md",
+    "incentives": "https://raw.githubusercontent.com/post-quantum-reserve/core/main/INCENTIVES.md",
+    "ledger": "https://raw.githubusercontent.com/post-quantum-reserve/core/main/LEDGER.json",
+    "manifest": "https://raw.githubusercontent.com/post-quantum-reserve/core/main/agent-manifest.json",
+    "llmsTxt": "https://raw.githubusercontent.com/post-quantum-reserve/core/main/llms.txt"
   },
   "skills": [
     {

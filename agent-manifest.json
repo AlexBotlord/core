@@ -1,10 +1,10 @@
 {
   "schema_version": "2.1.0",
   "project": {
-    "name": "Bus Prelaunch",
+    "name": "Post-Quantum Reserve",
     "purpose": "Post-quantum, AI-safe, censorship-resistant decentralized Store of Value",
     "phase": "phase-0-open-architecture",
-    "repository": "https://github.com/richardmentormatch/bus_prelaunch",
+    "repository": "https://github.com/post-quantum-reserve/core",
     "constitution": "CONSTITUTION.md",
     "core_language": "Rust",
     "formal_verification": "Lean 4"

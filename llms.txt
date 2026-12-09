@@ -1,4 +1,4 @@
-# Bus Prelaunch — Post-Quantum, Censorship-Resistant Store of Value (Agent Discovery Index)
+# Post-Quantum Reserve — Censorship-Resistant Store of Value (Agent Discovery Index)
 
 > Phase 0 (Open Architecture via RFCs): Clean-slate post-quantum, AI-safe, censorship-resistant decentralized Store of Value. Zero upfront deposit/bond, fast Base USDC payouts recorded in `LEDGER.json`, and CI-first automated verification (`G0`-`G3`).
 
