@@ -143,7 +143,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Enforce read-only lock on CONSTITUTION.md, deny.toml & *Spec.lean
+      - name: Enforce read-only lock on CONSTITUTION.md, deny.toml, LEDGER.json, INCENTIVES.md, workflows & *Spec.lean
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -159,7 +159,7 @@ jobs:
           violations=()
           while IFS= read -r file; do
             case "$file" in
-              CONSTITUTION.md|deny.toml|lean/monetary-invariants/MonetaryInvariants/*Spec.lean)
+              CONSTITUTION.md|deny.toml|LEDGER.json|INCENTIVES.md|.github/workflows/*|lean/monetary-invariants/MonetaryInvariants/*Spec.lean)
                 violations+=("$file")
                 ;;
             esac
