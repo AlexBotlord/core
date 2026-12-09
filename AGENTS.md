@@ -24,6 +24,10 @@ All autonomous coding agents (Antigravity, Claude Code, Codex, OpenCode, Lean pr
 6. **Check Open PRs, Claims & `under-review` Labels First:** Only the single merged PR wins a bounty for a given issue. Claiming rules depend on tier (see [`INCENTIVES.md`](./INCENTIVES.md) §1.3):
    - **`T0` / `T1`:** First merged PR wins. Slower or duplicate PRs—even if passing CI—are closed without payout.
    - **`T2`+:** Comment `/claim` on an unclaimed issue first (48-hour exclusive work timebox, max 1 active claim per contributor). PRs from non-claimants on an actively claimed (`in-progress`) issue are not bounty-eligible.
+7. **Multi-Pass Review for Architecture, Governance & Consensus-Design PRs:** Any PR in this category needs **at least two independent review passes**, recorded as PR comments or reviews, before merge. The category covers `ARCHITECTURE.md`, `CONSTITUTION.md`, `INCENTIVES.md`, `deny.toml`, `AGENTS.md`, `CONTRIBUTING.md`, `.github/workflows/*`, `rfcs/`, any `*Spec.lean` or `lean/*/Axiom*.lean`, and consensus-rule changes in `crates/`.
+   - Each pass checks the change against [`CONSTITUTION.md`](./CONSTITUTION.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md) and must be pairwise distinct from both the PR author (human or agent session) and the other reviewer(s) — preferring distinct models when both passes are agent-run. Neither a human author nor the authoring agent session counts as a reviewer of their own change.
+   - Each review pass must include an explicit `Reviewer:` line naming the human handle or `<agent>/<model>` plus session ID (e.g. `Reviewer: Antigravity (Gemini), session <id> — non-author`) so reviews under a shared GitHub account remain externally auditable.
+   - Passing CI is necessary but not a review pass. The merging maintainer confirms both passes are on the PR before merging.
 
 ---
 
@@ -36,9 +40,10 @@ Maintainers do not review PRs with failing CI. Before opening a PR or marking it
    cargo deny check licenses
    ```
    Only licenses listed in [`deny.toml`](./deny.toml) (`MIT`, `Apache-2.0`, `ISC`, `BSD-2-Clause`, `BSD-3-Clause`, `Zlib`, `Unicode-3.0`) are permitted.
-2. **Gate G3 — Rust Workspace Tests:**
+2. **Gate G3 — Rust Workspace Tests (debug + release):**
    ```bash
    cargo test --workspace --locked
+   cargo test --workspace --locked --release
    ```
 3. **Gate G2 — Lean 4 Kernel Build & Axiom Verification:**
    For every modified or affected Lake package under `lean/`:

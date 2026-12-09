@@ -115,6 +115,9 @@ pub const fn mul(a: u32, b: u32) -> u32 {
 }
 
 /// Square-and-multiply exponentiation in `GF(2^31 - 1)` (release-safe for all `u32`).
+///
+/// Status: Rust-only prototype (tested in Rust; no Lean theorem or differential vectors yet —
+/// do not call from consensus code until formalized under `ARCHITECTURE.md` §8).
 pub const fn pow(base: u32, mut exp: u32) -> u32 {
     let mut base = canonicalize(base);
     let mut acc: u32 = 1;
@@ -129,6 +132,9 @@ pub const fn pow(base: u32, mut exp: u32) -> u32 {
 }
 
 /// Multiplicative inverse `a^(P - 2) mod P` via Fermat's Little Theorem (`None` iff `a ≡ 0 mod P`).
+///
+/// Status: Rust-only prototype (tested in Rust; no Lean theorem or differential vectors yet —
+/// do not call from consensus code until formalized under `ARCHITECTURE.md` §8).
 pub const fn inv(a: u32) -> Option<u32> {
     let a = canonicalize(a);
     if a == 0 {
