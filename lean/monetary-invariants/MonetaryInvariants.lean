@@ -1,2 +1,6 @@
 import MonetaryInvariants.MonetarySpec
 import MonetaryInvariants.MonetaryProofs
+import MonetaryInvariants.EmissionSpec
+import MonetaryInvariants.EmissionProofs
+import MonetaryInvariants.MerkleSpec
+import MonetaryInvariants.MerkleProofs

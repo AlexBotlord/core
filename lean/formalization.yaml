@@ -23,23 +23,52 @@ packages:
   - name: monetary-invariants
     path: lean/monetary-invariants
     mapped_rust_crate: crates/core-types
+    vector_export_exe: export-vectors
+    verified_vectors_file: vectors/verified_vectors.json
     sparse_checkout_paths:
       - lean/CoreLemmas
       - lean/monetary-invariants
     locked_spec_files:
       - lean/monetary-invariants/MonetaryInvariants/MonetarySpec.lean
+      - lean/monetary-invariants/MonetaryInvariants/EmissionSpec.lean
+      - lean/monetary-invariants/MonetaryInvariants/MerkleSpec.lean
     editable_proof_files:
       - lean/monetary-invariants/MonetaryInvariants/MonetaryProofs.lean
+      - lean/monetary-invariants/MonetaryInvariants/EmissionProofs.lean
+      - lean/monetary-invariants/MonetaryInvariants/MerkleProofs.lean
     theorems:
       - id: conservation_of_value
         symbol: MonetaryInvariants.conservation_of_value
         statement_def: MonetaryInvariants.ConservationOfValueStmt
-        status: baseline_verified
+        status: verified
       - id: supply_cap_bound
         symbol: MonetaryInvariants.supply_cap_bound
         statement_def: MonetaryInvariants.SupplyCapBoundStmt
-        status: baseline_verified
+        status: verified
       - id: no_double_spend
         symbol: MonetaryInvariants.no_double_spend
         statement_def: MonetaryInvariants.NoDoubleSpendStmt
-        status: baseline_verified
+        status: verified
+      - id: epoch_subsidy_zero_after_33
+        symbol: MonetaryInvariants.epoch_subsidy_zero_after_33
+        statement_def: MonetaryInvariants.EpochSubsidyZeroAfter33Stmt
+        status: verified
+      - id: cumulative_epoch_supply_le_cap
+        symbol: MonetaryInvariants.cumulative_epoch_supply_le_cap
+        statement_def: MonetaryInvariants.CumulativeEpochSupplyLeCapStmt
+        status: verified
+      - id: cumulative_block_supply_eq_partial
+        symbol: MonetaryInvariants.cumulative_block_supply_eq_partial
+        status: verified
+      - id: cumulative_block_supply_le_cap
+        symbol: MonetaryInvariants.cumulative_block_supply_le_cap
+        statement_def: MonetaryInvariants.CumulativeBlockSupplyLeCapStmt
+        status: verified
+      - id: merkle_completeness
+        symbol: MonetaryInvariants.merkle_completeness
+        statement_def: MonetaryInvariants.MerkleCompletenessStmt
+        status: verified
+      - id: merkle_binding_soundness
+        symbol: MonetaryInvariants.merkle_binding_soundness
+        statement_def: MonetaryInvariants.MerkleBindingSoundnessStmt
+        status: verified

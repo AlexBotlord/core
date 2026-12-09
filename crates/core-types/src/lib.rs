@@ -1,6 +1,10 @@
-//! Architecture-neutral primitive types for Phase 0 RFC prototypes, benchmarks, and Red-Team tests.
+//! Architecture-neutral primitive types and formally verified monetary reference functions.
 //!
-//! Protocol-specific traits and parameters are intentionally left open until ratified via `rfcs/`.
+//! Differential test vectors in `vectors/verified_vectors.json` are generated directly from
+//! `lean/monetary-invariants` (`lake exe export-vectors`) and verified in CI.
+
+pub mod emission;
+pub mod merkle;
 
 /// 32-byte cryptographic digest.
 pub type Hash32 = [u8; 32];
@@ -53,6 +57,46 @@ pub fn verify_value_conservation(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::emission::{
+        block_subsidy, cumulative_block_supply, cumulative_epoch_supply, HALVING_INTERVAL,
+        INITIAL_SUBSIDY, MAX_SUPPLY_CAP, TERMINAL_HALVING_EPOCH,
+    };
+    use crate::merkle::{test_mix_hash, verify_merkle_proof, Direction, ProofStep};
+
+    fn extract_u64_field(line: &str, key: &str) -> u64 {
+        let needle = format!("\"{key}\": ");
+        let start = line
+            .find(&needle)
+            .unwrap_or_else(|| panic!("missing key {key} in line: {line}"))
+            + needle.len();
+        let rest = &line[start..];
+        let end = rest
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(rest.len());
+        rest[..end]
+            .parse::<u64>()
+            .unwrap_or_else(|e| panic!("failed parsing {key} in {line}: {e}"))
+    }
+
+    fn extract_proof_steps(line: &str) -> Vec<ProofStep> {
+        let needle = "\"proof\": [";
+        let start = line.find(needle).expect("missing proof array") + needle.len();
+        let end = line[start..].find(']').expect("missing closing ]") + start;
+        let body = &line[start..end];
+        let mut steps = Vec::new();
+        for chunk in body.split("},") {
+            let dir = if chunk.contains("\"dir\": \"left\"") {
+                Direction::Left
+            } else if chunk.contains("\"dir\": \"right\"") {
+                Direction::Right
+            } else {
+                panic!("invalid direction in chunk: {chunk}");
+            };
+            let sibling = extract_u64_field(chunk, "sibling");
+            steps.push(ProofStep { dir, sibling });
+        }
+        steps
+    }
 
     #[test]
     fn value_conservation_accepts_balanced_transition() {
@@ -73,5 +117,60 @@ mod tests {
             verify_value_conservation(&[u64::MAX], 1, &[0]),
             Err(ProtocolError::ArithmeticOverflow)
         );
+    }
+
+    #[test]
+    fn rust_matches_lean4_verified_emission_and_merkle_vectors() {
+        let raw = include_str!("../../../vectors/verified_vectors.json");
+
+        let mut emission_checked = 0usize;
+        let mut merkle_checked = 0usize;
+
+        for line in raw.lines() {
+            let trimmed = line.trim();
+            if trimmed.starts_with("\"halving_interval\":") {
+                assert_eq!(extract_u64_field(trimmed, "halving_interval"), HALVING_INTERVAL);
+            } else if trimmed.starts_with("\"initial_subsidy\":") {
+                assert_eq!(extract_u64_field(trimmed, "initial_subsidy"), INITIAL_SUBSIDY);
+            } else if trimmed.starts_with("\"max_supply_cap\":") {
+                assert_eq!(extract_u64_field(trimmed, "max_supply_cap"), MAX_SUPPLY_CAP);
+            } else if trimmed.starts_with("\"asymptotic_total_supply\":") {
+                let expected = extract_u64_field(trimmed, "asymptotic_total_supply");
+                let actual = cumulative_epoch_supply(TERMINAL_HALVING_EPOCH);
+                assert_eq!(actual, expected);
+                assert!(actual <= MAX_SUPPLY_CAP);
+            } else if trimmed.starts_with("{\"height\":") {
+                let height = extract_u64_field(trimmed, "height");
+                let expected_subsidy = extract_u64_field(trimmed, "block_subsidy");
+                let expected_supply = extract_u64_field(trimmed, "cumulative_supply");
+
+                assert_eq!(block_subsidy(height), expected_subsidy, "subsidy mismatch at height {height}");
+                assert_eq!(
+                    cumulative_block_supply(height),
+                    expected_supply,
+                    "cumulative supply mismatch at height {height}"
+                );
+                assert!(expected_supply <= MAX_SUPPLY_CAP);
+                emission_checked += 1;
+            } else if trimmed.starts_with("{\"label\":") {
+                let leaf = extract_u64_field(trimmed, "leaf");
+                let root = extract_u64_field(trimmed, "root");
+                let proof = extract_proof_steps(trimmed);
+
+                assert!(
+                    verify_merkle_proof(test_mix_hash, leaf, &proof, root),
+                    "valid Lean 4 Merkle proof rejected for line: {trimmed}"
+                );
+                // Tampered leaf must fail verification.
+                assert!(
+                    !verify_merkle_proof(test_mix_hash, leaf.wrapping_add(1), &proof, root),
+                    "tampered leaf unexpectedly verified for line: {trimmed}"
+                );
+                merkle_checked += 1;
+            }
+        }
+
+        assert_eq!(emission_checked, 11, "expected 11 Lean-verified emission vectors");
+        assert_eq!(merkle_checked, 4, "expected 4 Lean-verified Merkle vectors");
     }
 }
