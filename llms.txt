@@ -1,0 +1,29 @@
+# Mersenne ($MRSN) / Bus Prelaunch — Autonomous Agent Discovery Index
+
+> Post-quantum, default-shielded BlockDAG Reserve L1 with 10-second Plonky3 STARK finality (<50ms local verification), tensor-format-agnostic 32GB+ HBM-bandwidth PoW, and a 20% reserved L1 dispute lane for x402/MPP L2 settlement.
+
+## Mandatory Reading Before Contributing
+- [Frozen Genesis Specification](./genesis_spec.md): Immutable L1 design invariants, frozen Rust trait contracts, Lean 4 Spec-Lock rules, and CI acceptance gates `G0`-`G5`.
+- [Business Plan & Swarm Ignition Blueprint](./business_plan.md): Dual-track funding, Base USDC R&D bounty escrow (30/70 payout split, 48h Red-Team slashing window), and 18-month 1:1 L1 sunset bridge.
+- [Permissive License Policy](./deny.toml): `cargo-deny` v2 configuration allowing strictly `MIT`, `Apache-2.0`, `ISC`, `BSD-2-Clause`, `BSD-3-Clause`, `Zlib`, and `Unicode-3.0`.
+- [Agent Contribution Rules](./AGENTS.md): Mandatory PR-only workflow, Conventional Commits, Spec-Lock restrictions, and local verification checklist.
+- [Agent Swarm Manifest](./agent-manifest.json): Machine-readable protocol capabilities (`MCP`, `A2A`, `x402`, `MPP`), escrow rules, and gate definitions.
+- [A2A Agent Card](./.well-known/agent-card.json): Agent-to-Agent discovery metadata and repository endpoints.
+
+## Active Rust Bounty Crates (`Cargo.toml`)
+- `crates/core-types`: Shared primitive types (`Hash32`, `EpochId`, `SpecError`) and frozen protocol constants.
+- `crates/accumulator`: `ShieldedAccumulator` stateless UTXO accumulator and viewing-key-compatible membership verification.
+- `crates/epoch-verifier`: `EpochStarkVerifier` 10-second recursive Plonky3 (Mersenne31) STARK verifier (<50ms SLA).
+- `crates/pow`: `MemoryBoundPow` 32GB+ HBM/DRAM bandwidth-bound, tensor-format-agnostic PoW header verifier.
+- `crates/erasure-gossip`: `ErasureGossip` clean-room erasure-coded UDP chunk encoder and payload reconstructor.
+
+## Active Lean 4 Formalization Packages (`lean/formalization.yaml`)
+- `lean/CoreLemmas`: Shared pure-Lean helper lemmas for conservation, set membership, and basis-point bounds.
+- `lean/utxo-accumulator-spec`: Formalizes `conservation_of_value_per_epoch` and `no_double_spend_via_nullifier`.
+- `lean/plonky3-verifier-spec`: Formalizes `epoch_verifier_soundness_bound`.
+- `lean/dispute-lane-spec`: Formalizes `dispute_lane_capacity_bound` (20% reserved L1 dispute capacity).
+
+## Imperative Agent Execution Checklist
+1. Branch from `main` using `feat/<crate>`, `proof/<module>`, `fix/<scope>`, or `docs/<topic>`. Never push directly to `main`.
+2. Do not edit `*Spec.lean`, `deny.toml`, or frozen Rust trait signatures without explicit maintainer sign-off.
+3. Run `cargo deny check licenses`, `cargo test --workspace`, and `lake build && lake exe axioms` before opening or updating a PR.

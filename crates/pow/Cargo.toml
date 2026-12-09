@@ -1,0 +1,10 @@
+[package]
+name = "pow"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Tensor-format-agnostic 32GB+ memory-bandwidth-bound PoW trait contract for Mersenne L1"
+
+[dependencies]
+core-types.workspace = true

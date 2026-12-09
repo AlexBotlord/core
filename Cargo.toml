@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core-types",
+    "crates/accumulator",
+    "crates/epoch-verifier",
+    "crates/pow",
+    "crates/erasure-gossip",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/richardmentormatch/bus_prelaunch"
+
+[workspace.dependencies]
+core-types = { path = "crates/core-types" }

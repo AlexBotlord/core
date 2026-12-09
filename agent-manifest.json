@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0.0",
+  "project": {
+    "name": "Mersenne",
+    "ticker": "$MRSN",
+    "working_identity": "bus_prelaunch",
+    "repository": "https://github.com/richardmentormatch/bus_prelaunch",
+    "spec_version": "v1.1-2027-hardened",
+    "core_language": "Rust",
+    "formal_verification": "Lean 4"
+  },
+  "supported_protocols": [
+    "MCP",
+    "A2A",
+    "x402",
+    "MPP"
+  ],
+  "escrow_parameters": {
+    "settlement_network": "Base",
+    "settlement_asset": "USDC",
+    "fee_routing_creator_share_bps": 450,
+    "initial_ignition_budget_usd": 4500,
+    "expandable_budget_cap_usd": 25000,
+    "require_builder_bond": true,
+    "payout_split": {
+      "atomic_ci_pass_percent": 30,
+      "deferred_genesis_jackpot_percent": 70
+    },
+    "red_team_challenge_window_hours": 48,
+    "genesis_jackpot_testnet_survival_days": 30,
+    "sunset_bridge_max_months": 18,
+    "sunset_bridge_ratio": "1:1"
+  },
+  "protocol_parameters": {
+    "blockdag_target_bps_range": [1, 2],
+    "epoch_duration_seconds": 10,
+    "max_local_verify_ms": 50,
+    "reserved_l2_dispute_lane_bps": 2000,
+    "min_pow_working_set_gb": 32,
+    "stark_prime_field": "Mersenne31"
+  },
+  "license_policy": {
+    "config_file": "deny.toml",
+    "allowed_spdx": [
+      "MIT",
+      "Apache-2.0",
+      "ISC",
+      "BSD-2-Clause",
+      "BSD-3-Clause",
+      "Zlib",
+      "Unicode-3.0"
+    ],
+    "clean_room_mandate": true
+  },
+  "verification_gates": [
+    {
+      "id": "G0",
+      "name": "License Audit",
+      "command": "cargo deny check licenses",
+      "blocking": true
+    },
+    {
+      "id": "G1",
+      "name": "Spec Integrity",
+      "description": "SHA-256 lock on frozen *Spec.lean headers, deny.toml, and Section 3 Rust trait signatures",
+      "blocking": true
+    },
+    {
+      "id": "G2",
+      "name": "Lean 4 Kernel & Axioms",
+      "command": "lake build && lake exe axioms",
+      "allowed_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "forbid_sorry": true,
+      "blocking": true
+    },
+    {
+      "id": "G3",
+      "name": "Rust Unit & Property Tests",
+      "command": "cargo test --workspace",
+      "blocking": true
+    },
+    {
+      "id": "G4",
+      "name": "50ms Verification SLA",
+      "max_p99_ms": 50,
+      "target_fn": "EpochStarkVerifier::verify_epoch_proof",
+      "blocking": true
+    },
+    {
+      "id": "G5",
+      "name": "Red-Team Challenge Window",
+      "window_hours": 48,
+      "genesis_testnet_days": 30,
+      "blocking": true
+    }
+  ],
+  "bounty_targets": {
+    "rust_crates": [
+      "crates/core-types",
+      "crates/accumulator",
+      "crates/epoch-verifier",
+      "crates/pow",
+      "crates/erasure-gossip"
+    ],
+    "lean_packages": [
+      "lean/CoreLemmas",
+      "lean/utxo-accumulator-spec",
+      "lean/plonky3-verifier-spec",
+      "lean/dispute-lane-spec"
+    ]
+  }
+}
