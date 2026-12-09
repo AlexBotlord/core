@@ -2,6 +2,15 @@
 //!
 //! All operations avoid hardware integer division/modulo instructions and are differentially
 //! tested against deterministic vectors exported from `lean/mersenne31` (`lake exe export-vectors`).
+//!
+//! # Canonical encodings (decoding boundary)
+//!
+//! Arithmetic functions in this module accept any `u32` and silently [`canonicalize`] it, so
+//! release builds never corrupt field state. That leniency is **only** for internal arithmetic.
+//! Every serialization, network, or consensus decoding boundary MUST use [`from_canonical`] and
+//! reject `a >= P`. Otherwise distinct encodings (`0` / `P`, or `1` / `2^31` / `u32::MAX`)
+//! would decode to the same field element, a malleability vector forbidden by
+//! `ARCHITECTURE.md` (A5, canonical encodings).
 
 /// Mersenne31 prime modulus `p = 2^31 - 1 = 2_147_483_647`.
 pub const P: u32 = (1u32 << 31) - 1;
@@ -9,29 +18,63 @@ pub const P: u32 = (1u32 << 31) - 1;
 /// 64-bit representation of `P` for 62-bit product folding.
 pub const P_U64: u64 = P as u64;
 
+/// Exact division-free canonicalization of any `u32` modulo `P = 2^31 - 1`.
+///
+/// Always returns a canonical representative in `[0, P - 1]` in both debug and release builds.
+#[inline]
+pub const fn canonicalize(a: u32) -> u32 {
+    let r = (a & P) + (a >> 31);
+    if r >= P {
+        r - P
+    } else {
+        r
+    }
+}
+
+/// Returns `true` iff `a` is already a canonical field representative (`a < P`).
+#[inline]
+pub const fn is_canonical(a: u32) -> bool {
+    a < P
+}
+
+/// Strict decoder for serialization / consensus boundaries: returns `Some(a)` iff `a < P`.
+///
+/// Unlike [`canonicalize`], this **rejects** non-canonical encodings so that every field element
+/// has exactly one valid wire representation (see module docs, "Canonical encodings").
+#[inline]
+pub const fn from_canonical(a: u32) -> Option<u32> {
+    if a < P {
+        Some(a)
+    } else {
+        None
+    }
+}
+
 /// Single bit-shift fold `(x & P) + (x >> 31)` (formally proven residue-preserving in `Mersenne31.reduceStep_mod`).
 #[inline]
 pub const fn reduce_step(x: u64) -> u64 {
     (x & P_U64) + (x >> 31)
 }
 
-/// Exact division-free reduction for any `x < 2^62` (proven equal to `x % P` in `Mersenne31.fastReduce_eq_mod`).
+/// Exact division-free reduction for any `x: u64` (proven equal to `x % P` for `x < 2^62` in
+/// `Mersenne31.fastReduce_eq_mod`, with a third fold so arbitrary `u64` inputs never corrupt in release builds).
 #[inline]
 pub const fn fast_reduce(x: u64) -> u32 {
-    debug_assert!(x < (1u64 << 62), "fast_reduce requires x < 2^62");
     let s1 = reduce_step(x);
     let s2 = reduce_step(s1);
-    if s2 >= P_U64 {
-        (s2 - P_U64) as u32
+    let s3 = reduce_step(s2);
+    if s3 >= P_U64 {
+        (s3 - P_U64) as u32
     } else {
-        s2 as u32
+        s3 as u32
     }
 }
 
-/// Canonical Mersenne31 addition for `a, b < P`.
+/// Canonical Mersenne31 addition (inputs are canonicalized mod `P` in both debug and release builds).
 #[inline]
 pub const fn add(a: u32, b: u32) -> u32 {
-    debug_assert!(a < P && b < P);
+    let a = canonicalize(a);
+    let b = canonicalize(b);
     let s = (a as u64) + (b as u64);
     if s >= P_U64 {
         (s - P_U64) as u32
@@ -40,10 +83,10 @@ pub const fn add(a: u32, b: u32) -> u32 {
     }
 }
 
-/// Canonical Mersenne31 negation for `a < P`.
+/// Canonical Mersenne31 negation (input is canonicalized mod `P` in both debug and release builds).
 #[inline]
 pub const fn neg(a: u32) -> u32 {
-    debug_assert!(a < P);
+    let a = canonicalize(a);
     if a == 0 {
         0
     } else {
@@ -51,10 +94,11 @@ pub const fn neg(a: u32) -> u32 {
     }
 }
 
-/// Canonical Mersenne31 subtraction for `a, b < P`.
+/// Canonical Mersenne31 subtraction (inputs are canonicalized mod `P` in both debug and release builds).
 #[inline]
 pub const fn sub(a: u32, b: u32) -> u32 {
-    debug_assert!(a < P && b < P);
+    let a = canonicalize(a);
+    let b = canonicalize(b);
     if b <= a {
         a - b
     } else {
@@ -62,16 +106,17 @@ pub const fn sub(a: u32, b: u32) -> u32 {
     }
 }
 
-/// Canonical Mersenne31 multiplication for `a, b < P` via fast bit-shift reduction.
+/// Canonical Mersenne31 multiplication via fast bit-shift reduction (release-safe for all `u32`).
 #[inline]
 pub const fn mul(a: u32, b: u32) -> u32 {
-    debug_assert!(a < P && b < P);
+    let a = canonicalize(a);
+    let b = canonicalize(b);
     fast_reduce((a as u64) * (b as u64))
 }
 
-/// Square-and-multiply exponentiation in `GF(2^31 - 1)`.
-pub const fn pow(mut base: u32, mut exp: u32) -> u32 {
-    debug_assert!(base < P);
+/// Square-and-multiply exponentiation in `GF(2^31 - 1)` (release-safe for all `u32`).
+pub const fn pow(base: u32, mut exp: u32) -> u32 {
+    let mut base = canonicalize(base);
     let mut acc: u32 = 1;
     while exp > 0 {
         if (exp & 1) == 1 {
@@ -83,9 +128,9 @@ pub const fn pow(mut base: u32, mut exp: u32) -> u32 {
     acc
 }
 
-/// Multiplicative inverse `a^(P - 2) mod P` via Fermat's Little Theorem (`None` for `a == 0`).
+/// Multiplicative inverse `a^(P - 2) mod P` via Fermat's Little Theorem (`None` iff `a ≡ 0 mod P`).
 pub const fn inv(a: u32) -> Option<u32> {
-    debug_assert!(a < P);
+    let a = canonicalize(a);
     if a == 0 {
         None
     } else {
@@ -155,5 +200,40 @@ mod tests {
 
         assert_eq!(field_ops_checked, 10, "expected 10 Lean-verified field operation vectors");
         assert_eq!(reductions_checked, 8, "expected 8 Lean-verified reduction vectors");
+    }
+
+    #[test]
+    fn non_canonical_inputs_never_corrupt_in_debug_or_release() {
+        // Regression tests for PR #46 (@lihaoxi): non-canonical u32/u64 inputs
+        // must produce exact canonical mod-P results in both debug and --release.
+        assert_eq!(canonicalize(P), 0);
+        assert_eq!(canonicalize(u32::MAX), 1);
+        assert!(!is_canonical(P));
+        assert!(is_canonical(P - 1));
+
+        assert_eq!(inv(0), None);
+        assert_eq!(inv(P), None);
+        assert_eq!(inv(u32::MAX), Some(1));
+
+        assert_eq!(add(u32::MAX, u32::MAX), 2);
+        assert_eq!(neg(u32::MAX), P - 1);
+        assert_eq!(sub(0, u32::MAX), P - 1);
+        assert_eq!(mul(P, 12345), 0);
+        assert_eq!(pow(P, 5), 0);
+
+        for x in [0u64, P_U64, (1u64 << 62) - 1, 1u64 << 62, u64::MAX - 1, u64::MAX] {
+            let r = fast_reduce(x);
+            assert!(r < P, "fast_reduce({x}) = {r} is not canonical");
+            assert_eq!(r as u64, x % P_U64, "fast_reduce({x}) mismatch");
+        }
+    }
+
+    #[test]
+    fn from_canonical_rejects_every_non_canonical_encoding() {
+        assert_eq!(from_canonical(0), Some(0));
+        assert_eq!(from_canonical(P - 1), Some(P - 1));
+        for a in [P, P + 1, 1u32 << 31, u32::MAX - 1, u32::MAX] {
+            assert_eq!(from_canonical(a), None, "non-canonical {a} must be rejected");
+        }
     }
 }

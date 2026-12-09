@@ -84,9 +84,11 @@ jobs:
         if: hashFiles('Cargo.toml') != ''
         uses: Swatinem/rust-cache@v2
 
-      - name: Run cargo test --workspace
+      - name: Run cargo test --workspace (debug + release)
         if: hashFiles('Cargo.toml') != ''
-        run: cargo test --workspace --locked
+        run: |
+          cargo test --workspace --locked
+          cargo test --workspace --locked --release
 
   g2-lean4-axioms:
     name: "G2: Lean 4 Build & Standard Axioms"
@@ -105,20 +107,42 @@ jobs:
         if: hashFiles('lean/**/lakefile.toml', 'lean/**/lakefile.lean') != ''
         run: |
           set -euo pipefail
-          packages=(
-            "lean/CoreLemmas"
-            "lean/monetary-invariants"
-            "lean/mersenne31"
-          )
-          for pkg in "${packages[@]}"; do
-            if [ -d "$pkg" ]; then
-              echo "=== Verifying Lean 4 package: $pkg ==="
-              (
-                cd "$pkg"
-                lake build
-                lake exe axioms
-              )
+          # Auto-discover all Lake packages at lean/<pkg>/ (build CoreLemmas first if present).
+          # NOTE: only direct children of lean/ are discovered (-maxdepth 2); nested packages are not.
+          #
+          # Fail-closed axiom audit (AGENTS.md §2): every package MUST expose an `axioms` exe,
+          # except statement-only packages explicitly allowlisted here (they intentionally contain
+          # unproven theorem signatures and are only required to typecheck).
+          axioms_exempt=("lean/open-challenges")
+
+          packages=()
+          if [ -d "lean/CoreLemmas" ]; then
+            packages+=("lean/CoreLemmas")
+          fi
+          while IFS= read -r pkg; do
+            if [ "$pkg" != "lean/CoreLemmas" ]; then
+              packages+=("$pkg")
             fi
+          done < <(find lean -mindepth 2 -maxdepth 2 \( -name 'lakefile.lean' -o -name 'lakefile.toml' \) -exec dirname {} \; | sort -u)
+
+          for pkg in "${packages[@]}"; do
+            echo "=== Verifying Lean 4 package: $pkg ==="
+            exempt=false
+            for e in "${axioms_exempt[@]}"; do
+              if [ "$pkg" = "$e" ]; then exempt=true; fi
+            done
+            (
+              cd "$pkg"
+              lake build
+              if grep -qE '^[[:space:]]*lean_exe[[:space:]]+axioms([[:space:]]|$)|^[[:space:]]*name[[:space:]]*=[[:space:]]*"axioms"' lakefile.* 2>/dev/null; then
+                lake exe axioms
+              elif [ "$exempt" = true ]; then
+                echo "::notice::$pkg is allowlisted as statement-only; axiom audit skipped (typecheck only)."
+              else
+                echo "::error::$pkg has no 'axioms' lean_exe. Every Lake package must run 'lake exe axioms' (AGENTS.md §2) unless allowlisted in axioms_exempt."
+                exit 1
+              fi
+            )
           done
 
           echo "=== Verifying Lean 4 -> Rust executable test vectors ==="
@@ -135,12 +159,6 @@ jobs:
           )
           diff -u vectors/mersenne31_vectors.json /tmp/lean_mersenne31_vectors.json
           echo "Lean 4 -> Rust mersenne31_vectors.json matches byte-for-byte."
-
-          echo "=== Verifying open challenge theorem signatures typecheck ==="
-          (
-            cd lean/open-challenges
-            lake build
-          )
 
   g1-spec-lock:
     name: "G1: Spec-Lock Integrity Check"
