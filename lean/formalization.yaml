@@ -72,3 +72,47 @@ packages:
         symbol: MonetaryInvariants.merkle_binding_soundness
         statement_def: MonetaryInvariants.MerkleBindingSoundnessStmt
         status: verified
+  - name: mersenne31
+    path: lean/mersenne31
+    mapped_rust_crate: crates/core-types
+    vector_export_exe: export-vectors
+    verified_vectors_file: vectors/mersenne31_vectors.json
+    sparse_checkout_paths:
+      - lean/mersenne31
+    locked_spec_files:
+      - lean/mersenne31/Mersenne31/Mersenne31Spec.lean
+    editable_proof_files:
+      - lean/mersenne31/Mersenne31/Mersenne31Proofs.lean
+    theorems:
+      - id: reduce_step_mod
+        symbol: Mersenne31.reduceStep_mod
+        statement_def: Mersenne31.ReduceStepModStmt
+        status: verified
+      - id: fast_reduce_eq_mod
+        symbol: Mersenne31.fastReduce_eq_mod
+        statement_def: Mersenne31.FastReduceEqModStmt
+        status: verified
+      - id: fast_reduce_closure
+        symbol: Mersenne31.fastReduce_closure
+        statement_def: Mersenne31.FastReduceClosureStmt
+        status: verified
+      - id: field_closure
+        symbol: Mersenne31.field_closure
+        statement_def: Mersenne31.FieldClosureStmt
+        status: verified
+      - id: field_comm
+        symbol: Mersenne31.field_comm
+        statement_def: Mersenne31.FieldCommStmt
+        status: verified
+      - id: field_assoc
+        symbol: Mersenne31.field_assoc
+        statement_def: Mersenne31.FieldAssocStmt
+        status: verified
+      - id: field_distrib
+        symbol: Mersenne31.field_distrib
+        statement_def: Mersenne31.FieldDistribStmt
+        status: verified
+      - id: field_identity_inverse
+        symbol: Mersenne31.field_identity_inverse
+        statement_def: Mersenne31.FieldIdentityInverseStmt
+        status: verified
