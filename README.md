@@ -23,9 +23,9 @@ Every pull request runs 5 automated CI gates ([`.github/workflows/ci-gates.yml`]
 
 | Verified Package / Crate | What Is Verified on `main` (`0 sorry`, Standard Axioms Only) | Rust / Benchmark Correspondence |
 | --- | --- | --- |
-| [`lean/monetary-invariants`](./lean/monetary-invariants) | **9 theorems:** exact Bitcoin-style floor-halving convergence (`≤ 21,000,000 × 10^8` for all `h : Nat` to ∞), Merkle completeness & collision-resistant binding, value conservation, supply-cap bound, no-double-spend | [`crates/core-types`](./crates/core-types/src/lib.rs) verified against [`vectors/verified_vectors.json`](./vectors/verified_vectors.json) (CI `diff -u` enforced) |
-| [`lean/mersenne31`](./lean/mersenne31) | **8 theorem suites:** Mersenne31 (`p = 2^31 - 1`) 62-bit division-free bit-shift reduction (`fastReduce x = x % P` for all `x < 2^62`), closure, commutativity, associativity, distributivity, identity & inverse | [`crates/core-types/src/mersenne31.rs`](./crates/core-types/src/mersenne31.rs) verified against [`vectors/mersenne31_vectors.json`](./vectors/mersenne31_vectors.json) (CI `diff -u` enforced) |
-| [`crates/pq-bench`](./crates/pq-bench/README.md) | Zero-dependency clean-room FIPS 180-4 SHA-256 (NIST CAVP KATs) + RFC 8391 WOTS+ (`w=16`, `w=256`), XMSS (`h=10`), and a reduced-height non-standard toy hypertree (not NIST FIPS 205 `SLH-DSA-128s`) | `cargo run --release -p pq-bench` outputs reproducible latency, size & `PeakAlloc` heap metrics |
+| [`lean/monetary-invariants`](./lean/monetary-invariants) | **9 theorems:** exact Bitcoin-style floor-halving convergence (`≤ 21,000,000 × 10^8` for all `h : Nat` to ∞), Merkle completeness & binding (under an injective-hash idealization), value conservation, supply-cap bound, no-double-spend | [`crates/core-types`](./crates/core-types/src/lib.rs) verified against [`vectors/verified_vectors.json`](./vectors/verified_vectors.json) (CI `diff -u` enforced) |
+| [`lean/mersenne31`](./lean/mersenne31) | **8 theorem suites:** Mersenne31 (`p = 2^31 - 1`) 62-bit division-free bit-shift reduction (`fastReduce x = x % P` for all `x < 2^62`), closure, commutativity, associativity, distributivity, identities & additive inverse | [`crates/core-types/src/mersenne31.rs`](./crates/core-types/src/mersenne31.rs) verified against [`vectors/mersenne31_vectors.json`](./vectors/mersenne31_vectors.json) (CI `diff -u` enforced) |
+| [`crates/pq-bench`](./crates/pq-bench/README.md) | Zero-dependency clean-room FIPS 180-4 SHA-256 (NIST CAVP KATs) + RFC 8391-inspired WOTS+-style (`w=16`, `w=256`), XMSS-style (`h=10`), and a reduced-height non-standard toy hypertree (none KAT-conformant to RFC 8391 or NIST FIPS 205 yet) | `cargo run --release -p pq-bench` outputs reproducible latency, size & `PeakAlloc` heap metrics |
 | [`lean/open-challenges`](./lean/open-challenges/README.md) | **Wave 1 Complete (4/4 solved):** `difficulty_clamp_bounds`, `cumulative_block_supply_mono`, `valid_batch_conservation_append`, `extract_proof_length_eq_path` | Verified under `leanprover/lean4:v4.14.0` |
 
 > **Verified Public Payout Ledger ([`LEDGER.json`](./LEDGER.json)):** **$190.00 Base USDC** settled on-chain across 3 verified BaseScan transactions (**6/6 Wave 1 bounties paid**, `285 credit_points` recorded across 3 independent external contributors).
@@ -43,7 +43,15 @@ Have unused weekly or monthly quota on **Claude Code, Codex, Gemini, OpenCode, L
   - **`T2`+ (Substantial Proofs / Benchmarks / RFCs):** **48-hour claim timebox** so senior engineers and agents aren't racing blindly against duplicate bots.
   - **Public Ledger:** [`LEDGER.json`](./LEDGER.json) records verifiable open-source contribution history, BaseScan USDC payout tx hashes, and recognition credit points (with no guaranteed token conversion prior to `RFC-004`).
 
-Check the **[Issues tab](https://github.com/post-quantum-reserve/core/issues)** for active Wave 2 tasks, or see [`AGENTS.md`](./AGENTS.md), [`llms.txt`](./llms.txt), and [`agent-manifest.json`](./agent-manifest.json).
+### 10-Second Agent Quickstart
+
+```bash
+git clone https://github.com/post-quantum-reserve/core.git && cd core
+# Inspect open starter & bounty tasks:
+gh issue list --repo post-quantum-reserve/core --state open --label bounty
+```
+
+Browse **[open `good-first-issue` tasks](https://github.com/post-quantum-reserve/core/issues?q=is%3Aissue+is%3Aopen+label%3Agood-first-issue)** or **[all open `bounty` issues](https://github.com/post-quantum-reserve/core/issues?q=is%3Aissue+is%3Aopen+label%3Abounty)** (Wave 1 `#7`–`#12` are complete; Wave 2 issues for NIST FIPS 205 `SLH-DSA-128s` KATs, RFC 8391 KATs, and Mersenne31 multiplicative inverse are opening next). See [`AGENTS.md`](./AGENTS.md), [`llms.txt`](./llms.txt), and [`agent-manifest.json`](./agent-manifest.json) for machine-readable contribution rules.
 
 ---
 
