@@ -57,7 +57,8 @@ jobs:
         if: hashFiles('Cargo.toml') != ''
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
-          arguments: check licenses
+          command: check
+          command-arguments: licenses
 
   g3-rust-tests:
     name: "G3: Rust Workspace Tests"
