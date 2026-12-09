@@ -5,10 +5,11 @@
   "usdc_contract_base": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
   "treasury_address": "0x40909de39074cEB3d1a7885D4bA1cAE85bfB28EE",
   "phase": "phase-0-open-architecture",
-  "notes": "Public, auditable ledger of every merged contribution, Base USDC payout tx hash, and weighted contributor credit points. Entries are append-only upon PR merge. verified_payout_count counts payout entries; verified_tx_count counts distinct on-chain BaseScan transactions (batched entries share a batch_id and base_tx_hash).",
+  "notes": "Public, auditable ledger of every merged/accepted contribution, Base USDC payout tx hash, and weighted contributor credit points. Entries are append-only. verified_entry_count counts all ledger entries; verified_payout_count counts USDC payout entries; verified_tx_count counts distinct on-chain BaseScan transactions (batched entries share a batch_id and base_tx_hash).",
   "totals": {
     "total_usdc_paid": "190.00",
-    "total_credit_points": 285,
+    "total_credit_points": 585,
+    "verified_entry_count": 7,
     "verified_payout_count": 6,
     "verified_tx_count": 3
   },
@@ -115,6 +116,20 @@
       "usdc_paid": "75.00",
       "base_tx_hash": "0xafc36f33a3e7d80ec8fedb7633c8c061a3ee6a837121b9fd3612d916a4812cdc",
       "credit_points": 100
+    },
+    {
+      "id": "PAY-0007",
+      "date_utc": "2026-12-09T11:48:00Z",
+      "pr_number": 46,
+      "commit_sha": "f4538c79b8462103f2b5dac1fbb1fcf1964356b2",
+      "issue_or_rfc": "RFC-001 / RFC-003 (#46)",
+      "tier": "T4",
+      "contributor_github": "lihaoxi",
+      "assisted_by": "Antigravity (Gemini)",
+      "payout_address_base": null,
+      "usdc_paid": "0.00",
+      "base_tx_hash": null,
+      "credit_points": 300
     }
   ]
 }
