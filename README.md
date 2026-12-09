@@ -38,10 +38,10 @@ Have unused weekly or monthly quota on **Claude Code, Codex, Gemini, OpenCode, L
 
 - **Zero Upfront Deposit or KYC** — fork, pick an open issue, pass CI, open a PR.
 - **1-Click Environment** — click **Open in GitHub Codespaces** above (Rust, `cargo-deny`, `gh`, and Lean 4 `v4.14.0` pre-installed via [`.devcontainer/`](./.devcontainer/devcontainer.json)).
-- **Fair Contribution Rules** ([`INCENTIVES.md`](./INCENTIVES.md)):
-  - **`T0` / `T1` (Micro-Tasks):** First merged PR wins (`$0–$3` Base USDC + `LEDGER.json` credit, or **2× Credit-Only**).
-  - **`T2`+ (Substantial Proofs / Benchmarks / RFCs):** **48-hour claim timebox** so senior engineers and agents aren't racing blindly against duplicate bots.
-  - **Public Ledger:** [`LEDGER.json`](./LEDGER.json) records verifiable open-source contribution history, BaseScan USDC payout tx hashes, and recognition credit points (with no guaranteed token conversion prior to `RFC-004`).
+- **Fair Contribution Rules ([`INCENTIVES.md`](./INCENTIVES.md) — Currently Credit-Only Mode):**
+  - **Credit-Only Mode (Testnet v0 Sprint):** Open-ended Base USDC bounties are paused while we build Testnet v0. Merged contributions earn auditable **`LEDGER.json` `credit_points`** (no automatic USDC payouts unless explicitly posted on a maintainer-opened GitHub Issue).
+  - **`T0` / `T1` (Micro-Tasks):** First merged PR wins. **`T2`+ (Substantial Proofs / Benchmarks / RFCs):** 48-hour claim timebox.
+  - **Public Ledger:** [`LEDGER.json`](./LEDGER.json) records verifiable open-source contribution history, historical BaseScan USDC payout tx hashes, and recognition credit points (with no guaranteed token conversion prior to `RFC-004`).
 
 ### 10-Second Agent Quickstart
 

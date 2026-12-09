@@ -17,6 +17,6 @@ Every security or Red-Team submission (Tier `T4` in [`INCENTIVES.md`](./INCENTIV
 - **Phase 0 (Pre-Mainnet, No Live Funds at Risk):** Open a PR or linked Issue with your executable reproduction harness, tag it for Tier `T4`, and disclose any AI tools used (`Assisted-by:`).
 - **Sensitive / Private Disclosure:** If you believe a flaw affects an upstream dependency or requires coordinated disclosure, use GitHub Private Vulnerability Reporting on `post-quantum-reserve/core`.
 
-## Rewards
+## Rewards (Credit-Only Mode)
 
-Accepted executable Red-Team breaks earn Tier `T4` rewards (**$50–$250 Base USDC + 150–400 `LEDGER.json` credit points**, or **300–800 pts** under Credit-Only 2×), with every payout tx hash recorded publicly in [`LEDGER.json`](./LEDGER.json).
+During Phase 0 (Pre-Mainnet, No Live Funds at Risk), accepted executable Red-Team breaks against code **already merged on `main`** earn Tier `T4` **`LEDGER.json` `credit_points` (`300–800 pts`)**. Open-ended Base USDC payouts are currently paused unless explicitly posted on a maintainer-opened GitHub Issue. Executable findings against **unmerged Draft PRs** are welcome as PR review comments and are not eligible for standalone `T4` rewards.
