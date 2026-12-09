@@ -108,6 +108,7 @@ jobs:
           packages=(
             "lean/CoreLemmas"
             "lean/monetary-invariants"
+            "lean/mersenne31"
           )
           for pkg in "${packages[@]}"; do
             if [ -d "$pkg" ]; then
@@ -127,6 +128,13 @@ jobs:
           )
           diff -u vectors/verified_vectors.json /tmp/lean_verified_vectors.json
           echo "Lean 4 -> Rust verified_vectors.json matches byte-for-byte."
+
+          (
+            cd lean/mersenne31
+            lake exe export-vectors > /tmp/lean_mersenne31_vectors.json
+          )
+          diff -u vectors/mersenne31_vectors.json /tmp/lean_mersenne31_vectors.json
+          echo "Lean 4 -> Rust mersenne31_vectors.json matches byte-for-byte."
 
           echo "=== Verifying open challenge theorem signatures typecheck ==="
           (
@@ -159,7 +167,7 @@ jobs:
           violations=()
           while IFS= read -r file; do
             case "$file" in
-              CONSTITUTION.md|deny.toml|LEDGER.json|INCENTIVES.md|.github/workflows/*|lean/monetary-invariants/MonetaryInvariants/*Spec.lean)
+              CONSTITUTION.md|deny.toml|LEDGER.json|INCENTIVES.md|.github/workflows/*|lean/monetary-invariants/MonetaryInvariants/*Spec.lean|lean/mersenne31/Mersenne31/*Spec.lean)
                 violations+=("$file")
                 ;;
             esac

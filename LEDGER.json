@@ -6,9 +6,9 @@
   "phase": "phase-0-open-architecture",
   "notes": "Public, auditable ledger of every merged contribution, Base USDC payout tx hash, and weighted contributor credit points. Entries are append-only upon PR merge.",
   "totals": {
-    "total_usdc_paid": "0.00",
-    "total_credit_points": 0,
-    "verified_payout_count": 0
+    "total_usdc_paid": "115.00",
+    "total_credit_points": 285,
+    "verified_payout_count": 5
   },
   "entry_schema": {
     "id": "string (e.g. 'PAY-0001')",
@@ -16,7 +16,7 @@
     "pr_number": "integer",
     "commit_sha": "string",
     "issue_or_rfc": "string (e.g. 'RFC-001' or '#12')",
-    "tier": "T1 | T2 | T3 | T4",
+    "tier": "T0 | T1 | T2 | T3 | T4",
     "contributor_github": "string",
     "assisted_by": "string (optional AI tool disclosure)",
     "payout_address_base": "0x... or null",
@@ -24,5 +24,91 @@
     "base_tx_hash": "0x... or null",
     "credit_points": "integer"
   },
-  "entries": []
+  "entries": [
+    {
+      "id": "PAY-0001",
+      "date_utc": "2026-12-09T05:24:22Z",
+      "pr_number": 14,
+      "commit_sha": "4954d7088ee2d530044115325727962ce8eba8cf",
+      "issue_or_rfc": "#7",
+      "tier": "T1",
+      "contributor_github": "AlexBotlord",
+      "assisted_by": "OpenCode / DeepSeek V4.1 Flash",
+      "payout_address_base": "0x1659c37bc2f7bcc59EfA836d921585Dc87404aE2",
+      "usdc_paid": "5.00",
+      "base_tx_hash": "0x9c3d7257d6ef0136dd47ed1a025ae42106247e89c7e8ff5ac39153f9cf79647a",
+      "credit_points": 15
+    },
+    {
+      "id": "PAY-0002",
+      "date_utc": "2026-12-09T05:25:54Z",
+      "pr_number": 15,
+      "commit_sha": "118cfb5574027c0da9612eacc569cde792ad6a15",
+      "issue_or_rfc": "#8",
+      "tier": "T1",
+      "contributor_github": "AlexBotlord",
+      "assisted_by": "OpenCode / DeepSeek V4.1 Flash",
+      "payout_address_base": "0x1659c37bc2f7bcc59EfA836d921585Dc87404aE2",
+      "usdc_paid": "10.00",
+      "base_tx_hash": "0x9c3d7257d6ef0136dd47ed1a025ae42106247e89c7e8ff5ac39153f9cf79647a",
+      "credit_points": 20
+    },
+    {
+      "id": "PAY-0003",
+      "date_utc": "2026-12-09T05:26:57Z",
+      "pr_number": 16,
+      "commit_sha": "efbf0d283cf4df4fa15198cc0effa04756069ce5",
+      "issue_or_rfc": "#9",
+      "tier": "T1",
+      "contributor_github": "AlexBotlord",
+      "assisted_by": "OpenCode / DeepSeek V4.1 Flash",
+      "payout_address_base": "0x1659c37bc2f7bcc59EfA836d921585Dc87404aE2",
+      "usdc_paid": "10.00",
+      "base_tx_hash": "0x9c3d7257d6ef0136dd47ed1a025ae42106247e89c7e8ff5ac39153f9cf79647a",
+      "credit_points": 20
+    },
+    {
+      "id": "PAY-0004",
+      "date_utc": "2026-12-09T05:27:46Z",
+      "pr_number": 17,
+      "commit_sha": "3f0d85db73fd7654f43ee3e617038f8d04013f61",
+      "issue_or_rfc": "#10",
+      "tier": "T1",
+      "contributor_github": "AlexBotlord",
+      "assisted_by": "OpenCode / DeepSeek V4.1 Flash",
+      "payout_address_base": "0x1659c37bc2f7bcc59EfA836d921585Dc87404aE2",
+      "usdc_paid": "15.00",
+      "base_tx_hash": "0x9c3d7257d6ef0136dd47ed1a025ae42106247e89c7e8ff5ac39153f9cf79647a",
+      "credit_points": 30
+    },
+    {
+      "id": "PAY-0005",
+      "date_utc": "2026-12-09T05:36:28Z",
+      "pr_number": 24,
+      "commit_sha": "5581ca3c6ab86fad58ea5c1391831d347483c154",
+      "issue_or_rfc": "#12",
+      "tier": "T2",
+      "contributor_github": "Seraphimchyk",
+      "assisted_by": "Antigravity (Gemini)",
+      "payout_address_base": "0xd75333FbA7Ce8aD546777e20108282d6D3A9aADd",
+      "usdc_paid": "75.00",
+      "base_tx_hash": "0x517853d98f360bd80e98678959783ceaf4b8a90b66e1134dba615d2848e97b2c",
+      "credit_points": 100
+    },
+    {
+      "id": "PAY-0006",
+      "date_utc": "2026-12-09T05:31:09Z",
+      "pr_number": 19,
+      "commit_sha": "5d89a233322d397a73fdc228c64503750b8d0fca",
+      "issue_or_rfc": "#11",
+      "tier": "T2",
+      "contributor_github": "khanglvm",
+      "assisted_by": "Antigravity (gemini-4-neon)",
+      "payout_address_base": null,
+      "usdc_paid": "0.00",
+      "base_tx_hash": null,
+      "credit_points": 100,
+      "notes": "Pending contributor Base 0x address for $75.00 USDC settlement"
+    }
+  ]
 }
