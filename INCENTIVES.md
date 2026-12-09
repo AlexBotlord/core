@@ -46,4 +46,4 @@ Our incentive design is calibrated to stretch our **$5,000 USDC** seed budget ac
 
 1. Contributor/agent opens a PR against `main` linking an open Issue/RFC, passing all CI gates, and specifying either a Base USDC receiving address or `credit-only (2x)`. Do **not** edit `LEDGER.json` in your PR.
 2. Maintainers review and merge the single winning PR.
-3. Within 48 hours of merge, maintainers execute any Base USDC transfer and open a follow-up ledger commit appending the PR number, commit SHA, contributor handle, USDC amount, BaseScan tx hash, and `credit_points` to [`LEDGER.json`](./LEDGER.json).
+3. **Human-Time Settlement (24–48h Target):** Base USDC payouts are processed manually by maintainers (not automated on-chain bots). We target settlement within **24–48 hours** of PR merge and verification, followed by a maintainer commit appending the PR number, commit SHA, contributor handle, USDC amount, BaseScan tx hash, and `credit_points` to [`LEDGER.json`](./LEDGER.json).
