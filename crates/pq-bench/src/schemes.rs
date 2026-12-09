@@ -4,7 +4,7 @@
 //! 1. `WOTS+-SHA256 (w=16)`         : RFC 8391 one-time hash-based signature (len=67, sig=2,144 B)
 //! 2. `WOTS+-SHA256 (w=256)`        : Compact Winternitz tradeoff (len=34, sig=1,088 B)
 //! 3. `XMSS-SHA2_10_256 (h=10)`     : Stateful Merkle-tree signature over 1,024 WOTS+ leaves (sig=2,500 B)
-//! 4. `SLH-DSA-Style (FORS+HT d=2)` : Stateless FIPS 205-style FORS forest (k=14, a=6) + 2-layer WOTS+ hypertree (h=12)
+//! 4. `Toy-Hypertree (FORS+HT d=2)` : Non-standard reduced-height FORS (k=14, a=6) + 2-layer WOTS+ hypertree (h=12) — NOT NIST FIPS 205 SLH-DSA-128s (h=63, d=7, a=12)
 
 use crate::sha256::{sha256, sha256_domain};
 
@@ -406,7 +406,7 @@ impl XmssKeypair {
 }
 
 // ============================================================================
-// Scheme 4: SLH-DSA-Style Stateless Hash-Based Signature (FORS + 2-Layer Hypertree)
+// Scheme 4: Non-Standard Reduced-Height Toy Hypertree (FORS k=14,a=6 + 2-Layer Hypertree h=12,d=2; NOT NIST FIPS 205 SLH-DSA-128s)
 // Parameters: h=12 (d=2 layers of height h'=6, 64 leaves/subtree), FORS k=14, a=6 (64 leaves/tree)
 // ============================================================================
 

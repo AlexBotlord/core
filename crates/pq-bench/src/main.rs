@@ -146,7 +146,7 @@ fn bench_slh_style(sign_iters: usize, verify_iters: usize) -> BenchRow {
     let verify_ms = (t_ver.elapsed().as_secs_f64() * 1_000.0) / verify_iters as f64;
 
     BenchRow {
-        scheme: "SLH-DSA-Style (FORS k=14,a=6 + HT h=12,d=2)",
+        scheme: "Toy-Hypertree (FORS k=14,a=6 + HT h=12,d=2; NOT FIPS 205)",
         stateful: false,
         pk_bytes: pk.len(),
         sig_bytes: sig.len(),
