@@ -2,12 +2,14 @@
 //!
 //! Models a small miner with hashrate share `alpha` behind a constrained link `L` competing
 //! against a well-connected majority (`1 - alpha`) on terrestrial fiber:
-//! - Separates **uplink** (miner publishing a block) from **downlink** (receiving peers' blocks).
-//! - Uses realistic `1.5 * RTT` (`inv`/`getdata` + block transfer) for raw `2 MiB` relay and
+//! - Separates **uplink** (miner publishing a block) from **downlink** (note: this model
+//!   quantifies *publishing* orphan disadvantage on warm, persistent TCP/QUIC peer connections;
+//!   cold-start TCP slow-start and stale-tip receive lag are documented limitations).
+//! - Uses realistic `1.5 * RTT` (`inv`/`getdata` + block transfer) for raw relay and
 //!   `1.5 * RTT` (compact sketch + miss fetch) with near-zero `verify_secs` (sig cache hit) for
 //!   compact-block relay.
-//! - Reports the **differential orphan rate** (`orphan_rate(L) - orphan_rate(majority)`) and a
-//!   **mempool overlap sensitivity sweep** (`90%`, `95%`, `98%`, `99.5%`).
+//! - Reports the **differential orphan rate** (`orphan_rate(L) - orphan_rate(1% fiber baseline)`)
+//!   and a **mempool overlap sensitivity sweep** (`90%`, `95%`, `98%`, `99.5%`).
 //!
 //! All link parameters are tagged `[estimate]` inputs pending real network telemetry.
 

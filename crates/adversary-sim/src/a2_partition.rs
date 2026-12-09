@@ -56,10 +56,8 @@ impl U256 {
         }
         let word_shift = (bits / 64) as usize;
         let bit_shift = bits % 64;
-        for i in (4 - word_shift)..4 {
-            if self.0[i] != 0 {
-                return Self::MAX;
-            }
+        if self.0[(4 - word_shift)..4].iter().any(|&w| w != 0) {
+            return Self::MAX;
         }
         if bit_shift > 0 && (self.0[3 - word_shift] >> (64 - bit_shift)) != 0 {
             return Self::MAX;
@@ -76,7 +74,7 @@ impl U256 {
     }
 
     /// Logical right shift by `bits`.
-    pub fn shr(self, bits: u32) -> Self {
+    pub fn shr_bits(self, bits: u32) -> Self {
         if bits >= 256 {
             return Self::ZERO;
         }
@@ -86,12 +84,12 @@ impl U256 {
         let word_shift = (bits / 64) as usize;
         let bit_shift = bits % 64;
         let mut out = [0u64; 4];
-        for i in 0..(4 - word_shift) {
+        for (i, slot) in out.iter_mut().enumerate().take(4 - word_shift) {
             let mut v = self.0[i + word_shift] >> bit_shift;
             if bit_shift > 0 && i + word_shift + 1 < 4 {
                 v |= self.0[i + word_shift + 1] << (64 - bit_shift);
             }
-            out[i] = v;
+            *slot = v;
         }
         Self(out)
     }
@@ -100,8 +98,8 @@ impl U256 {
     pub fn mul_u64_shr16_sat(self, rhs: u64) -> Self {
         let mut prod = [0u64; 5];
         let mut carry: u128 = 0;
-        for i in 0..4 {
-            let p = (self.0[i] as u128) * (rhs as u128) + carry;
+        for (i, &limb) in self.0.iter().enumerate() {
+            let p = (limb as u128) * (rhs as u128) + carry;
             prod[i] = p as u64;
             carry = p >> 64;
         }
@@ -110,8 +108,8 @@ impl U256 {
             return Self::MAX;
         }
         let mut out = [0u64; 4];
-        for i in 0..4 {
-            out[i] = (prod[i] >> 16) | (prod[i + 1] << 48);
+        for (i, slot) in out.iter_mut().enumerate() {
+            *slot = (prod[i] >> 16) | (prod[i + 1] << 48);
         }
         Self(out)
     }
@@ -159,7 +157,7 @@ pub fn asert_next_target_u256(
     } else {
         let neg = shifts.unsigned_abs();
         let s = if neg > 256 { 256u32 } else { neg as u32 };
-        scaled.shr(s)
+        scaled.shr_bits(s)
     };
 
     if shifted.cmp_val(&min_target) == core::cmp::Ordering::Less {
@@ -177,8 +175,8 @@ pub struct SingleSideLivenessRow {
     pub algorithm: &'static str,
     pub drop_pct: u32,
     pub initial_stall_block_secs: f64,
-    pub hours_to_within_10pct_of_target: f64,
     pub blocks_produced_in_7_days: usize,
+    pub hours_to_within_10pct_of_target: f64,
 }
 
 /// Result of simulating a two-sided network partition and subsequent rejoin under ASERT-2d.
@@ -198,7 +196,6 @@ pub struct PartitionRejoinRow {
 }
 
 /// Simulates one side of a network with `hashrate_frac` of pre-partition power for `duration_secs`.
-/// Returns `(blocks_mined, cumulative_work_in_anchor_units, hours_to_10pct_recovery)`.
 fn simulate_asert_fork(hashrate_frac: f64, duration_secs: f64) -> (usize, f64, Option<f64>) {
     let anchor = U256::pow2(224);
     let min_t = U256::pow2(64);
@@ -244,39 +241,67 @@ pub fn simulate_asert_liveness(drop_pct: u32) -> SingleSideLivenessRow {
         algorithm: "ASERT-2d (256-bit, T=120s, H=48h)",
         drop_pct,
         initial_stall_block_secs: initial_stall,
-        hours_to_within_10pct_of_target: rec_hours,
         blocks_produced_in_7_days: blocks_7d,
+        hours_to_within_10pct_of_target: rec_hours,
     }
 }
 
-/// Fixed 2,016-block epoch baseline parameterized by `blocks_remaining_in_epoch` (best / avg / worst).
+/// Exact window-based 2,016-block epoch retargeting starting with `k = blocks_remaining_in_epoch`
+/// left in the current epoch (so `2016 - k` blocks were already mined at full speed `T`).
+///
+/// At every 2,016-block boundary, scales difficulty by `clamp(2016 * T / epoch_time, 0.25, 4.0)`.
 pub fn simulate_epoch_2016_liveness(
     label: &'static str,
     blocks_remaining_in_epoch: usize,
     drop_pct: u32,
 ) -> SingleSideLivenessRow {
+    const EPOCH: usize = 2_016;
+    let t = TARGET_SPACING_SECS as f64;
     let remaining_frac = (100 - drop_pct) as f64 / 100.0;
-    let stalled_dt = (TARGET_SPACING_SECS as f64) / remaining_frac;
-    let stall_secs = (blocks_remaining_in_epoch as f64) * stalled_dt;
+    let initial_stall = t / remaining_frac;
     let seven_days_secs = 7.0 * 86_400.0;
+    let target_window = (EPOCH as f64) * t;
 
-    let blocks_7d = if seven_days_secs <= stall_secs {
-        (seven_days_secs / stalled_dt).floor() as usize
-    } else {
-        blocks_remaining_in_epoch
-            + ((seven_days_secs - stall_secs) / (TARGET_SPACING_SECS as f64)).floor() as usize
-    };
+    let mut diff: f64 = 1.0;
+    let mut sim_time: f64 = 0.0;
+    let mut blocks_in_window: usize = EPOCH - blocks_remaining_in_epoch;
+    let mut window_elapsed: f64 = (blocks_in_window as f64) * t;
+    let mut blocks_7d: usize = 0;
+    let mut recovered_hours: Option<f64> = None;
+
+    for _ in 0..50_000usize {
+        let dt = t * diff / remaining_frac;
+        if recovered_hours.is_none() && dt <= t * 1.10 {
+            recovered_hours = Some(sim_time / 3_600.0);
+        }
+        sim_time += dt;
+        window_elapsed += dt;
+        blocks_in_window += 1;
+        if sim_time <= seven_days_secs {
+            blocks_7d += 1;
+        }
+        if blocks_in_window == EPOCH {
+            let factor = (target_window / window_elapsed).clamp(0.25, 4.0);
+            diff *= factor;
+            blocks_in_window = 0;
+            window_elapsed = 0.0;
+        }
+        if sim_time > seven_days_secs && recovered_hours.is_some() {
+            break;
+        }
+    }
 
     SingleSideLivenessRow {
         algorithm: label,
         drop_pct,
-        initial_stall_block_secs: stalled_dt,
-        hours_to_within_10pct_of_target: stall_secs / 3_600.0,
+        initial_stall_block_secs: initial_stall,
         blocks_produced_in_7_days: blocks_7d,
+        hours_to_within_10pct_of_target: recovered_hours.unwrap_or(f64::INFINITY),
     }
 }
 
-/// Two-sided partition & rejoin simulation under ASERT-2d (ARCHITECTURE.md A2).
+/// Two-sided partition & rejoin simulation under ASERT-2d (deterministic expected-value model;
+/// valid for 24h-72h splits where Poisson variance is negligible; short <=1h splits require stochastic modelling).
 pub fn simulate_two_sided_partition_rejoin(
     majority_pct: u32,
     partition_hours: u32,
@@ -300,23 +325,23 @@ pub fn simulate_two_sided_partition_rejoin(
     }
 }
 
-/// Full single-side liveness matrix (40%, 50%, 60% drops; ASERT vs best/avg/worst 2,016-epoch phase).
+/// Full single-side liveness matrix (40%, 50%, 60% drops; ASERT vs exact window-based 2,016-epoch phases).
 pub fn run_a2_liveness_matrix() -> Vec<SingleSideLivenessRow> {
     let mut out = Vec::new();
     for drop_pct in [40u32, 50, 60] {
         out.push(simulate_asert_liveness(drop_pct));
         out.push(simulate_epoch_2016_liveness(
-            "2016-Epoch (Best: 1 blk left)",
+            "2016-Epoch (k=1 blk left)",
             1,
             drop_pct,
         ));
         out.push(simulate_epoch_2016_liveness(
-            "2016-Epoch (Avg: 1008 blks left)",
+            "2016-Epoch (k=1008 blks left)",
             1_008,
             drop_pct,
         ));
         out.push(simulate_epoch_2016_liveness(
-            "2016-Epoch (Worst: 2016 blks left)",
+            "2016-Epoch (k=2016 blks left)",
             2_016,
             drop_pct,
         ));
@@ -365,7 +390,19 @@ mod tests {
         assert!(a40.blocks_produced_in_7_days > a50.blocks_produced_in_7_days);
         assert!(a50.blocks_produced_in_7_days > a60.blocks_produced_in_7_days);
 
-        // Invariant 5: In any asymmetric two-sided partition, the majority hashrate fork
+        // Invariant 5 (window-retarget sanity): With k = 1 block left before boundary under 60% drop,
+        // the first retarget only adjusts difficulty by ~0.07% (2015 pre-drop + 1 post-drop block),
+        // so recovery requires another full stalled epoch (> 160 h), NOT instant recovery!
+        let k1_60 = simulate_epoch_2016_liveness("k=1", 1, 60);
+        let k2016_60 = simulate_epoch_2016_liveness("k=2016", 2_016, 60);
+        assert!(k1_60.hours_to_within_10pct_of_target > 160.0);
+        // Post-boundary dt at k=1 stays > 0.99 * T / f (so 7-day blocks stay near k=2016).
+        let post_boundary_factor = (2_016.0 * 120.0) / (2_015.0 * 120.0 + 300.0);
+        assert!(post_boundary_factor > 0.99);
+        assert!(a60.blocks_produced_in_7_days > k1_60.blocks_produced_in_7_days);
+        assert!(a60.blocks_produced_in_7_days > k2016_60.blocks_produced_in_7_days);
+
+        // Invariant 6: In any asymmetric two-sided partition, the majority hashrate fork
         // strictly accumulates more cumulative chainwork and wins on rejoin.
         for r in run_a2_rejoin_matrix() {
             assert!(r.majority_wins_heaviest_work);

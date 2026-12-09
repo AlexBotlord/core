@@ -163,12 +163,13 @@ pub fn run_a1_matrices(block_time_secs: f64, industrial_usd_per_kwh: f64) -> Vec
     let mut rows = Vec::new();
 
     for mw in [1.0, 10.0, 100.0] {
-        for attacker in profiles {
+        // Cold-start assumes dedicated ASICs do not exist yet (GPU/FPGA attackers only).
+        for attacker in &profiles[0..3] {
             rows.push(evaluate_attack_cost(
                 "Cold-Start (Honest=GPU)",
                 mw,
                 gpu,
-                attacker,
+                *attacker,
                 block_time_secs,
                 industrial_usd_per_kwh,
             ));
@@ -190,26 +191,28 @@ pub fn run_a1_matrices(block_time_secs: f64, industrial_usd_per_kwh: f64) -> Vec
 }
 
 /// Models borrowing hashrate from a larger chain sharing the same PoW (RFC-002 question).
+/// Assumes equal hardware efficiency between peer and target chains; `0 MW peer` is a launch-time assumption.
 pub fn run_algorithm_sharing_scenarios(
     block_time_secs: f64,
     industrial_usd_per_kwh: f64,
 ) -> Vec<AlgoSharingRow> {
     let six_block_hours = (6.0 * block_time_secs) / 3_600.0;
     let cases = [
-        ("Single SHA3-256 (if 500 MW peer chain exists)", 10.0, 500.0),
-        ("Single SHA3-256 (if 100 MW peer chain exists)", 10.0, 100.0),
-        ("Two-family SHA3-256(BLAKE3) (unique PoW, 0 MW peer)", 10.0, 0.0),
+        ("Single SHA3-256 (if 500 MW equal-eff. peer exists)", 10.0, 500.0),
+        ("Single SHA3-256 (if 100 MW equal-eff. peer exists)", 10.0, 100.0),
+        ("Two-family SHA3-256(BLAKE3) (0 MW peer at launch)", 10.0, 0.0),
     ];
     cases
         .into_iter()
         .map(|(pow_choice, target_mw, ext_mw)| {
-            let feasible = ext_mw >= target_mw;
+            // Strictly greater external capacity required to out-hash the honest chain (>50%).
+            let feasible = ext_mw > target_mw;
             let share_pct = if ext_mw > 0.0 {
                 (target_mw / ext_mw) * 100.0
             } else {
                 f64::INFINITY
             };
-            // Opportunistic bribe cost ≈ 1.5x electricity + foregone margin (~$0.10/kWh) for 6 blocks.
+            // Hashprice proxy: 2x industrial electricity (~$0.10/kWh) to compensate peer miners' foregone rewards.
             let bribe_opex = if feasible {
                 (target_mw * 1_000.0) * (industrial_usd_per_kwh * 2.0) * six_block_hours
             } else {

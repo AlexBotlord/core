@@ -19,29 +19,34 @@ fn main() {
     println!("| Regime | Network | Honest PH/s | Attacker Profile | Units Needed | Feasibility | 6-Block OPEX | 1h OPEX | Sunk CAPEX | Total 1h At-Risk |");
     println!("| --- | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: | ---: |");
     for r in a1_rental::run_a1_matrices(120.0, 0.05) {
-        let feas = match r.feasibility {
-            SpotFeasibility::Feasible => "Feasible",
-            SpotFeasibility::ExceedsSpotLiquidity => "INFEASIBLE (exceeds spot)",
-        };
-        println!(
-            "| {} | {:.0} MW | {:.3} | {} | {:.0} | {} | ${:.0} | ${:.0} | ${:.0} | ${:.0} |",
-            r.regime,
-            r.network_mw,
-            r.honest_ph_per_sec,
-            r.attacker_profile,
-            r.attacker_units,
-            feas,
-            r.six_block_opex_usd,
-            r.one_hour_opex_usd,
-            r.sunk_capex_usd,
-            r.total_1h_at_risk_usd
-        );
+        match r.feasibility {
+            SpotFeasibility::Feasible => println!(
+                "| {} | {:.0} MW | {:.3} | {} | {:.0} | Feasible | ${:.0} | ${:.0} | ${:.0} | ${:.0} |",
+                r.regime,
+                r.network_mw,
+                r.honest_ph_per_sec,
+                r.attacker_profile,
+                r.attacker_units,
+                r.six_block_opex_usd,
+                r.one_hour_opex_usd,
+                r.sunk_capex_usd,
+                r.total_1h_at_risk_usd
+            ),
+            SpotFeasibility::ExceedsSpotLiquidity => println!(
+                "| {} | {:.0} MW | {:.3} | {} | {:.0} | INFEASIBLE (exceeds spot) | — | — | — | — |",
+                r.regime,
+                r.network_mw,
+                r.honest_ph_per_sec,
+                r.attacker_profile,
+                r.attacker_units,
+            ),
+        }
     }
 
     println!();
-    println!("### A1b: Algorithm-Sharing Overhang (Borrowing Hashrate from a Larger Same-PoW Chain)");
+    println!("### A1b: Algorithm-Sharing Overhang (Borrowing Hashrate from a Larger Equal-Efficiency Same-PoW Chain)");
     println!();
-    println!("| PoW Choice | Target MW | External Peer MW | Peer Share Needed | 6-Block Bribe OPEX | Feasible? |");
+    println!("| PoW Choice | Target MW | External Peer MW | Peer Share Needed | 6-Block Hashprice Proxy | Feasible? |");
     println!("| --- | ---: | ---: | ---: | ---: | --- |");
     for r in a1_rental::run_algorithm_sharing_scenarios(120.0, 0.05) {
         let share = if r.external_share_needed_pct.is_finite() {
@@ -66,18 +71,18 @@ fn main() {
     }
 
     println!();
-    println!("## A2a: Single-Side Liveness Under Sudden Hashrate Loss (ASERT-2d vs. 2,016-Epoch Best/Avg/Worst Phase)");
+    println!("## A2a: Single-Side Liveness Under Sudden Hashrate Loss (ASERT-2d vs. Exact Window-Based 2,016-Epoch)");
     println!();
-    println!("| Drop | Algorithm | Initial Stall (s) | Hours to <=1.1x T | 7-Day Blocks |");
+    println!("| Drop | Algorithm | 7-Day Blocks | Initial Stall (s) | Hours to <=1.1x T |");
     println!("| ---: | --- | ---: | ---: | ---: |");
     for r in a2_partition::run_a2_liveness_matrix() {
         println!(
-            "| {}% | {} | {:.1} | {:.1} | {} |",
+            "| {}% | {} | **{}** | {:.1} | {:.1} |",
             r.drop_pct,
             r.algorithm,
+            r.blocks_produced_in_7_days,
             r.initial_stall_block_secs,
-            r.hours_to_within_10pct_of_target,
-            r.blocks_produced_in_7_days
+            r.hours_to_within_10pct_of_target
         );
     }
 
