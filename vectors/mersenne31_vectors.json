@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "generated_by": "lean/mersenne31 (lake exe export-vectors)",
+  "modulus": 2147483647,
+  "field_op_vectors": [
+    {"label": "zero_zero", "a": 0, "b": 0, "add": 0, "sub": 0, "neg_a": 0, "mul": 0},
+    {"label": "zero_one", "a": 0, "b": 1, "add": 1, "sub": 2147483646, "neg_a": 0, "mul": 0},
+    {"label": "one_one", "a": 1, "b": 1, "add": 2, "sub": 0, "neg_a": 2147483646, "mul": 1},
+    {"label": "max_plus_one", "a": 2147483646, "b": 1, "add": 0, "sub": 2147483645, "neg_a": 1, "mul": 2147483646},
+    {"label": "max_max", "a": 2147483646, "b": 2147483646, "add": 2147483645, "sub": 0, "neg_a": 1, "mul": 1},
+    {"label": "half_half", "a": 1073741823, "b": 1073741824, "add": 0, "sub": 2147483646, "neg_a": 1073741824, "mul": 1610612735},
+    {"label": "prime_seeds", "a": 123456789, "b": 987654321, "add": 1111111110, "sub": 1283286115, "neg_a": 2024026858, "mul": 2137109934},
+    {"label": "high_bits", "a": 2000000000, "b": 2147483640, "add": 1999999993, "sub": 2000000007, "neg_a": 147483647, "mul": 1032385529},
+    {"label": "sub_wrap", "a": 42, "b": 2147483600, "add": 2147483642, "sub": 89, "neg_a": 2147483605, "mul": 2147481673},
+    {"label": "pow2_30", "a": 1073741824, "b": 1073741824, "add": 1, "sub": 0, "neg_a": 1073741823, "mul": 536870912}
+  ],
+  "reduction_vectors": [
+    {"label": "zero", "x": 0, "reduce_step": 0, "fast_reduce": 0},
+    {"label": "p_minus_1", "x": 2147483646, "reduce_step": 2147483646, "fast_reduce": 2147483646},
+    {"label": "exact_p", "x": 2147483647, "reduce_step": 2147483647, "fast_reduce": 0},
+    {"label": "p_plus_1", "x": 2147483648, "reduce_step": 1, "fast_reduce": 1},
+    {"label": "two_pow_31", "x": 2147483648, "reduce_step": 1, "fast_reduce": 1},
+    {"label": "two_p", "x": 4294967294, "reduce_step": 2147483647, "fast_reduce": 0},
+    {"label": "max_square", "x": 4611686009837453316, "reduce_step": 2147483648, "fast_reduce": 1},
+    {"label": "near_2_pow_62", "x": 4611686018427387903, "reduce_step": 4294967294, "fast_reduce": 0}
+  ]
+}
