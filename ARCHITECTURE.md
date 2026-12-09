@@ -140,7 +140,7 @@ Design inputs (not yet ratified): Draft RFCs #38/#39 (`@Seraphimchyk`), #35 (`@k
 | Mersenne31 multiplicative inverse (`inv`) and the Rust 3-fold reduction for all `u64` | `[tested]` in Rust only (`crates/core-types`). `inv` has no Lean theorem yet; the `u64` reduction proof is pending in #54 |
 | Domain-separated, depth-checked Merkle (`0x00`/`0x01`/`0x02` tags, sentinel padding) | `[tested]` in Rust (#53, all indices for `n ≤ 17`, mutation and odd-tree regressions). Lean spec and vectors pending in #56 |
 | PoW verification ≈ 4.7 µs, ≈ 200 B state | `[measured: Draft PR #39 crates/pow-bench]` — not yet merged or independently reproduced |
-| Orbit/LEO orphan rate, DAA partition recovery, rental-attack cost | `[estimate]` — harnesses required (A1–A3) |
+| Orbit/LEO orphan rate, DAA partition recovery, rental-attack cost | `[estimate]` — deterministic harnesses in `crates/adversary-sim` (#59); hardware and link inputs remain `[estimate]` pending sourced telemetry |
 | Throughput ≈ 2.1 tx/s | `[estimate]` — arithmetic in §4.3 |
 
 CI note: G2 auto-discovers every `lean/<pkg>/` Lake package and **fails closed**. Every package must run `lake exe axioms` unless it is explicitly allowlisted as statement-only (today only `lean/open-challenges`). G3 runs the Rust tests in both debug and `--release` (#53).
@@ -157,9 +157,9 @@ CI note: G2 auto-discovers every `lean/<pkg>/` Lake package and **fails closed**
 
 ### Consensus admission rule
 
-Consensus code (anything that decides block or transaction validity in `crates/node`) admits components through one of two paths.
+Consensus code (anything in `crates/node` or its workspace dependencies that decides block or transaction validity or heaviest-work chain selection) admits components through one of two paths.
 
-**(a) Protocol-specific consensus logic** covers emission, Merkle binding, the 256-bit ASERT DAA, canonical header and transaction encodings, sighash construction and domain tags, spend-template rules, and the UTXO state transition. It may be called only when **all** of the following hold:
+**(a) Protocol-specific consensus logic** covers all non-primitive consensus rules — including, without limitation, emission, coinbase maturity and fee accounting, Merkle binding, the 256-bit ASERT DAA, `n_bits` target expansion/canonicity and PoW comparison, `MTP-11` timestamp and locktime bounds, block size and resource limits (`B_max`), canonical header and transaction encodings, sighash construction and domain tags, spend-template and `scheme_id` dispatch rules, the UTXO state transition, and cumulative-work fork choice. It may be called only when **all** of the following hold:
 
 1. A `*Spec.lean` statement is merged and spec-locked (G1).
 2. Its proofs pass G2 with standard axioms only.
@@ -167,12 +167,12 @@ Consensus code (anything that decides block or transaction validity in `crates/n
 
 Until then it stays a Rust-only prototype and must say so in its docs. Example: `verify_domain_merkle_proof` remains Rust-only until #56 lands. Decoders must also reject non-canonical encodings (e.g. `mersenne31::from_canonical`, tracked in #57).
 
-**(b) Standardized cryptographic primitives** are `SHA3-256` (FIPS 202), `SLH-DSA-SHA2-128s` / `SLH-DSA-SHAKE-128s` (FIPS 205), and any second hash family chosen under §4.1 / `RFC-002`. They are admitted when:
+**(b) Standardized cryptographic primitives** are `SHA3-256` (FIPS 202), `SLH-DSA-SHA2-128s` / `SLH-DSA-SHAKE-128s` (FIPS 205), and any second hash family chosen under §3 / §5 Q1 (`RFC-002`). They are admitted when:
 
 1. The implementation is pinned and permissively licensed (G0).
 2. It passes the official known-answer tests in CI: NIST CAVP/ACVP vectors for FIPS algorithms, or the designers' reference vectors otherwise.
-3. Where possible, it is cross-checked against a second independent implementation.
+3. It is differentially tested in CI (on both valid and malformed inputs) against an independent reference implementation; any waiver for a newly standardized primitive with only one implementation requires an external audit and maintainer `spec-lock-approved` sign-off.
 
-Formal verification of the primitive itself is optional. Lean specs under (a) model these primitives as **abstract functions with explicitly stated assumptions** (e.g. collision resistance, expressed as collision extraction, not as an `axiom`). Everything that *calls* a primitive (message encoding, domain separation, tag bytes) is protocol logic and falls under (a).
+Formal verification of the primitive itself is optional. Lean specs under (a) model these primitives as **abstract functions with explicitly stated assumptions** (e.g. collision resistance, expressed as collision extraction, not as an `axiom`). Everything that *calls* or wraps a primitive (parameter/mode/context selection, `scheme_id` dispatch, message encoding, domain separation, tag bytes) is protocol logic and falls under (a).
 
-**Review requirement.** Architecture, governance, and consensus-design PRs need at least two independent review passes before merge (see [`AGENTS.md`](./AGENTS.md) §1.7).
+**Review requirement.** Architecture, governance, CI/verification-gate, and consensus-design PRs need at least two independent review passes before merge (see [`AGENTS.md`](./AGENTS.md) §1.7).
