@@ -5,6 +5,7 @@
 
 pub mod emission;
 pub mod merkle;
+pub mod mersenne31;
 
 /// 32-byte cryptographic digest.
 pub type Hash32 = [u8; 32];
