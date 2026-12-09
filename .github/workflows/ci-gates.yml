@@ -127,3 +127,47 @@ jobs:
           )
           diff -u vectors/verified_vectors.json /tmp/lean_verified_vectors.json
           echo "Lean 4 -> Rust verified_vectors.json matches byte-for-byte."
+
+          echo "=== Verifying open challenge theorem signatures typecheck ==="
+          (
+            cd lean/open-challenges
+            lake build
+          )
+
+  g1-spec-lock:
+    name: "G1: Spec-Lock Integrity Check"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with base history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Enforce read-only lock on CONSTITUTION.md, deny.toml & *Spec.lean
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          set -euo pipefail
+          if echo ",$PR_LABELS," | grep -q ",spec-lock-approved,"; then
+            echo "Maintainer override label 'spec-lock-approved' present; skipping G1 lock."
+            exit 0
+          fi
+
+          changed=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          violations=()
+          while IFS= read -r file; do
+            case "$file" in
+              CONSTITUTION.md|deny.toml|lean/monetary-invariants/MonetaryInvariants/*Spec.lean)
+                violations+=("$file")
+                ;;
+            esac
+          done <<< "$changed"
+
+          if [ "${#violations[@]}" -gt 0 ]; then
+            echo "::error::Gate G1 Spec-Lock violation! Locked files modified without 'spec-lock-approved' label:"
+            printf '  - %s\n' "${violations[@]}"
+            exit 1
+          fi
+          echo "Gate G1 Spec-Lock check passed (zero unauthorized edits to locked files)."
